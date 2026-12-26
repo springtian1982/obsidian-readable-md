@@ -1,6 +1,12 @@
-import { MarkdownView, Plugin } from "obsidian";
+import { MarkdownRenderChild, MarkdownView, Notice, Plugin } from "obsidian";
 import type { App } from "obsidian";
 import { DEFAULT_DEVICE_PROFILE, DEFAULT_SETTINGS } from "./constants";
+import { DiagramZoomModal } from "./prose/diagram-zoom-modal";
+import {
+  ReadabilityFlagsManager,
+  detectEinkDevice,
+} from "./prose/readability-flags";
+import { WideMediaPipeline } from "./prose/wide-media";
 import { ReadableMdSettingTab } from "./settings";
 import { createDeviceStorageAdapter } from "./storage/device-storage";
 import {
@@ -57,6 +63,8 @@ export default class ReadableMdPlugin extends Plugin {
   breakoutManager!: BreakoutLayoutManager;
   readingPipeline!: ReadingTablePipeline;
   livePreviewPipeline!: LivePreviewTablePipeline;
+  readabilityFlags!: ReadabilityFlagsManager;
+  wideMediaPipeline!: WideMediaPipeline;
 
   private cleanupCallbacks: Array<() => void> = [];
 
@@ -69,6 +77,7 @@ export default class ReadableMdPlugin extends Plugin {
     );
     this.deviceProfile = this.deviceStorage.load();
 
+    this.readabilityFlags = new ReadabilityFlagsManager();
     this.breakoutManager = new BreakoutLayoutManager({
       getEdgeGutterPx: () => this.settings.paneEdgeGutterPx,
       getMaxBreakoutWidthPx: () =>
@@ -83,15 +92,66 @@ export default class ReadableMdPlugin extends Plugin {
       this.breakoutManager,
       () => this.getEffectiveConfig()
     );
+    this.wideMediaPipeline = new WideMediaPipeline({
+      breakoutManager: this.breakoutManager,
+      getSettings: () => this.settings,
+      getBreakoutEnabled: () => this.getEffectiveConfig().breakoutEnabled,
+      onZoomSvg: (svg, title) => {
+        new DiagramZoomModal(this.app, svg, title).open();
+      },
+    });
 
     if (typeof this.registerMarkdownPostProcessor === "function") {
       this.registerMarkdownPostProcessor((el, ctx) => {
         this.readingPipeline.processContainer(el, ctx);
+        const paneEl = el.closest(".markdown-preview-view") as HTMLElement | null;
+        if (paneEl) {
+          const proseEl =
+            (el.closest(".markdown-preview-sizer") as HTMLElement | null) ||
+            paneEl;
+          const dispose = this.wideMediaPipeline.processReadingSubtree(
+            el,
+            paneEl,
+            proseEl,
+            paneEl
+          );
+          if (ctx && typeof ctx.addChild === "function") {
+            const child = new MarkdownRenderChild(el);
+            child.onunload = dispose;
+            ctx.addChild(child);
+          }
+        }
       });
     }
 
     if (typeof this.addSettingTab === "function") {
       this.addSettingTab(new ReadableMdSettingTab(this.app, this));
+    }
+
+    if (typeof this.addCommand === "function") {
+      this.addCommand({
+        id: "toggle-eink-high-contrast",
+        name: "切换本机墨水屏高对比模式",
+        callback: () => {
+          const currentlyActive = this.getEffectiveConfig().einkActive;
+          this.saveDeviceProfile({
+            einkHighContrastMode: currentlyActive ? "off" : "on",
+          });
+          new Notice(
+            currentlyActive
+              ? "已关闭本机墨水屏高对比模式"
+              : "已开启本机墨水屏高对比模式（仅本机生效）"
+          );
+        },
+      });
+      this.addCommand({
+        id: "refresh-readable-md-layout",
+        name: "刷新当前视图表格与宽图排版",
+        callback: () => {
+          this.refreshAllViews();
+          new Notice("已刷新当前视图表格与宽图排版");
+        },
+      });
     }
 
     const ws = this.app.workspace;
@@ -119,11 +179,13 @@ export default class ReadableMdPlugin extends Plugin {
     this.refreshAllViews();
   }
 
-  getEffectiveConfig(einkAutoDetected = false): EffectiveConfig {
+  getEffectiveConfig(einkAutoDetected?: boolean): EffectiveConfig {
+    const autoDetected =
+      einkAutoDetected !== undefined ? einkAutoDetected : detectEinkDevice();
     return resolveEffectiveConfig(
       this.settings,
       this.deviceProfile,
-      einkAutoDetected
+      autoDetected
     );
   }
 
@@ -145,6 +207,17 @@ export default class ReadableMdPlugin extends Plugin {
       ) as HTMLElement | null;
       if (previewEl) {
         this.readingPipeline.processContainer(previewEl);
+        if (this.wideMediaPipeline) {
+          const proseEl =
+            (previewEl.querySelector(".markdown-preview-sizer") as HTMLElement | null) ||
+            previewEl;
+          this.wideMediaPipeline.processReadingSubtree(
+            previewEl,
+            previewEl,
+            proseEl,
+            previewEl
+          );
+        }
       }
 
       const scrollerEl = container.querySelector(
@@ -155,13 +228,29 @@ export default class ReadableMdPlugin extends Plugin {
           (container.querySelector(".markdown-source-view") as HTMLElement | null) ||
           scrollerEl;
         this.livePreviewPipeline.attachPane(scrollerEl, sourceEl);
+        if (this.wideMediaPipeline) {
+          const lpProseEl =
+            (scrollerEl.querySelector(".cm-content") as HTMLElement | null) ||
+            scrollerEl;
+          this.wideMediaPipeline.processLivePreviewPane(
+            scrollerEl,
+            lpProseEl,
+            sourceEl
+          );
+        }
       }
     }
   }
 
   refreshAllViews(): void {
+    if (this.readabilityFlags) {
+      this.readabilityFlags.apply(this.getEffectiveConfig());
+    }
     if (!this.readingPipeline || !this.livePreviewPipeline || !this.breakoutManager) {
       return;
+    }
+    if (this.wideMediaPipeline) {
+      this.wideMediaPipeline.destroy();
     }
     this.readingPipeline.refreshAll();
     this.livePreviewPipeline.refreshAll();
@@ -170,6 +259,12 @@ export default class ReadableMdPlugin extends Plugin {
   }
 
   onunload(): void {
+    if (this.readabilityFlags) {
+      this.readabilityFlags.clear();
+    }
+    if (this.wideMediaPipeline) {
+      this.wideMediaPipeline.destroy();
+    }
     if (this.readingPipeline) {
       this.readingPipeline.destroy();
     }

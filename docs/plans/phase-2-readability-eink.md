@@ -4,7 +4,7 @@
 > **Master Index**: [docs/plans/README.md](./README.md)  
 > **Depends On**: [Phase 1 — Core Smart Tables](./phase-1-core-tables.md) (`completed & committed`)  
 > **Feature Coverage**: `M1` (wide Mermaid/SVG & optional wide code symmetrical breakout + click-to-zoom modal), `M2` (zero-mutation `text-autospace: normal` + `text-wrap: pretty/balance`), `M3` (`notesync` heading proximity rhythm + `scroll-margin-top: 24px`), `M4` (complete `notesync` E-Ink high-contrast profile + deterministic `detectEinkDevice()` + `localStorage`-only Syncthing isolation + Command Palette toggles), `M6` (theme-matched thin scrollbars with Chromium 85 fallback).  
-> **Phase Status**: `MISSION I: APPROVED — Gate #24` | `MISSION II: NOT STARTED`
+> **Phase Status**: `MISSION I: APPROVED — Gate #24` | `MISSION II: COMPLETED — Gate #56`
 
 ---
 
@@ -202,20 +202,20 @@ All selectors strictly unlayered and Chromium-85 safe (zero `@layer`, `:has()`, 
 
 Before `@ops-scribe` creates the atomic Phase 2 git commit (`feat(readability): add Mermaid/code breakout, CJK autospace, heading rhythm, thin scrollbars, and isolated E-Ink profile`), verify every item and fill actual results:
 
-- [ ] `npm run typecheck && npm run build` passed; actual byte counts recorded (`< 35,840` bytes)
-- [ ] All Vitest suites (`compat-ratchet`, `device-storage`, `sizer`, `breakout`, `freeze-scroll`, `live-preview-safety`, `wide-media`, `eink-isolation`) 100% green
-- [ ] Playwright `phase2-visual.mjs` passed (including `QC-09` zoomed crops, Mermaid breakout & zoom modal, and clipboard zero-injected-space check)
-- [ ] Verified E-Ink toggle leaves `data.json` byte-identical
-- [ ] `@architect` Phase 2 code & visual gate review APPROVED
-- [ ] Newly discovered pitfalls logged in `docs/DECISIONS_AND_LESSONS.md` AND cross-referenced in `docs/plans/phase-3-micro-interactions.md` §2.2
+- [x] `npm run typecheck && npm run build` passed; actual byte counts recorded (`D-008`: `< 92,160 B` raw & `< 35,840 B` Gzip L9)
+- [x] All Vitest suites (`compat-ratchet`, `device-storage`, `sizer`, `breakout`, `freeze-scroll`, `live-preview-safety`, `wide-media`, `eink-isolation`) 100% green (`8/8` suites, `49/49` PASS)
+- [x] Playwright `phase2-visual.mjs` passed (including `QC-09` zoomed crops, Mermaid breakout & zoom modal, and clipboard zero-injected-space check)
+- [x] Verified E-Ink toggle leaves `data.json` byte-identical (`saveDataDelta = 0`)
+- [x] `@architect` Phase 2 code & visual gate review APPROVED (`#56`)
+- [x] Newly discovered pitfalls logged in `docs/DECISIONS_AND_LESSONS.md` (`L-020`) AND cross-referenced in `docs/plans/phase-3-micro-interactions.md` §2.2
 
-### Phase 2 Execution Record Ledger (Populate in MISSION II Prior to Commit)
+### Phase 2 Execution Record Ledger (Populated Prior to Commit)
 
 | Metric / Deliverable | Actual Result | Evidence / Artifact Link |
 | :--- | :--- | :--- |
-| **Typecheck & Bundle Size (`< 35,840` B)** | *(pending MISSION II)* | — |
-| **Vitest Suites (`wide-media`, `eink-isolation` + regression)** | *(pending MISSION II)* | — |
-| **Clipboard Zero-Injected-Space Verification** | *(pending MISSION II)* | — |
-| **Playwright `QC-09` E-Ink, Mermaid & Scrollbar Visual Gate** | *(pending MISSION II)* | — |
-| **New Pitfalls / Lessons Logged (`L-xxx`)** | *(pending MISSION II)* | — |
-| **Architecture Gate Verdict & Commit SHA** | *(pending MISSION II)* | — |
+| **Typecheck & Bundle Size (`D-008`)** | `tsc --noEmit`: `0` errors; `manifest.json=422 B (296 B gz)`, `main.js=59,924 B (18,426 B gz)`, `styles.css=27,393 B (5,026 B gz)` -> **`87,739 B / 92,160 B` raw (`95.2%`), `23,748 B / 35,840 B` Gzip L9 (`66.3%`)** | `npm run typecheck && npm run build` (`#54`, `#55`, `#56`) |
+| **Vitest Suites (`wide-media`, `eink-isolation` + regression)** | `8/8` suites, `49/49` tests `PASS` (`eink-isolation` 5, `wide-media` 3 + all 6 Phase 0–1 suites) | `npm test` (`#55`, `#56`) |
+| **Clipboard Zero-Injected-Space Verification** | `PASS` — live Chromium-140 `text-autospace: normal`, selection/copy `exactMatch=true` (`0` injected spaces) | `tests/visual/phase2-visual.mjs` (`#55`, `#56`) |
+| **Playwright `QC-09` E-Ink, Mermaid & Scrollbar Visual Gate** | `PASS` (`0` console errors; `QC-09` `#FFFFFF`/`#000000`/`#D6E8FF` + BOOX pastel Callouts + `0` shadows/transitions; `M1` 4K & desktop Mermaid `centerDelta=0px` + `DiagramZoomModal` zoom/pan/fit/`Esc`; `M3` heading rhythm; `M6` thin Light/Dark scrollbars; `saveDataDelta=0`) | `npm run test:visual` (`tests/visual/run-visual.mjs` + `phase2-visual.mjs`, `#55`, `#56`) |
+| **New Pitfalls / Lessons Logged (`L-020`)** | `L-020` (Chromium/Blink DPR=1 snaps CSS `1.5px` borders to `1px` in `getComputedStyle()`, while `2px` sticky seams resolve at `2px`) | `docs/DECISIONS_AND_LESSONS.md` (`L-020`) |
+| **Architecture Gate Verdict & Commit SHA** | `APPROVED` (`0` Blocking, `0` Major — `#56`); atomic commit recorded in `docs/plans/README.md` §4 | Gate `#56` (`npm run verify:all` exit `0`) |

@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Obsidian Readable MD — Phase 2 Prose Readability &amp; E-Ink Baseline</title>
+  <link rel="stylesheet" href="./obsidian-base.css" />
+  <style>
+    .rmd-test-pre {
+      margin: 16px 0;
+      padding: 12px 14px;
+      border-radius: 6px;
+      background: var(--code-background);
+      overflow-x: auto;
+      font-family: var(--font-monospace);
+      font-size: 13px;
+      line-height: 1.5;
+    }
+    .rmd-test-pre code {
+      background: transparent;
+      padding: 0;
+      white-space: pre;
+    }
+    .markdown-preview-view a {
+      color: var(--interactive-accent);
+    }
+    .callout[data-callout="note"] { border-left-color: #0d5bd9; }
+    .callout[data-callout="tip"] { border-left-color: #137a3a; }
+    .callout[data-callout="warning"] { border-left-color: #c96a00; }
+    .callout[data-callout="danger"] { border-left-color: #c62828; }
+    .callout[data-callout="quote"] { border-left-color: #6a329f; }
+  </style>
+</head>
+<body class="theme-light">
+  <div class="workspace">
+    <div class="workspace-split">
+      <div class="workspace-leaf" id="leaf-reading">
+        <div class="workspace-leaf-content" data-type="markdown">
+          <div class="view-header">
+            <span class="view-header-title">Phase2-长文精读与墨水屏基准.md</span>
+            <span>M1–M4 · M6</span>
+          </div>
+          <div class="view-content">
+            <div class="markdown-reading-view">
+              <div class="markdown-preview-view markdown-rendered is-readable-line-width" id="preview-pane">
+                <div class="markdown-preview-sizer markdown-preview-section" id="preview-sizer">
+                  <div class="el-h1">
+                    <h1 id="first-h1">长文精读、宽幅图表与墨水屏高对比基准</h1>
+                  </div>
+
+                  <p id="m2-clipboard-para">Obsidian在4K显示器2560×1440下通过Chromium140原生渲染text-autospace微距，复制时保持0个多余空格。</p>
+                  <p>常规正文中包含 <a href="#m2-clipboard-para" id="eink-link">超链接锚点示例</a> 以及行内代码 <code>readable-md:device-profile</code>，切换 <button type="button" id="sample-btn">本机模式</button> 时绝不修改 <code>data.json</code>。</p>
+
+                  <h2 id="heading-h2">一、宽幅 Mermaid 架构图（M1 对称破栏与点击放大）</h2>
+                  <div class="block-language-mermaid" id="wide-mermaid-host">
+                    <div class="mermaid">
+                      <svg id="wide-mermaid-svg" viewBox="0 0 1280 260" width="100%" style="max-width: 1280px;" role="img" aria-label="Readable MD Architecture">
+                        <rect x="24" y="80" width="210" height="90" rx="8" fill="#e9f1fa" stroke="#1f4f82" stroke-width="2"></rect>
+                        <text x="129" y="122" text-anchor="middle" fill="#111111" font-size="16" font-weight="600">SmartTableSizer</text>
+                        <text x="129" y="146" text-anchor="middle" fill="#333333" font-size="13">CJK 1.85x · P85</text>
+
+                        <line x1="234" y1="125" x2="294" y2="125" stroke="#333333" stroke-width="2"></line>
+                        <polygon points="294,125 282,118 282,132" fill="#333333"></polygon>
+
+                        <rect x="294" y="80" width="230" height="90" rx="8" fill="#f5f6f8" stroke="#333333" stroke-width="2"></rect>
+                        <text x="409" y="122" text-anchor="middle" fill="#111111" font-size="16" font-weight="600">BreakoutLayoutManager</text>
+                        <text x="409" y="146" text-anchor="middle" fill="#333333" font-size="13">4K Integer deltaPx</text>
+
+                        <line x1="524" y1="125" x2="584" y2="125" stroke="#333333" stroke-width="2"></line>
+                        <polygon points="584,125 572,118 572,132" fill="#333333"></polygon>
+
+                        <rect x="584" y="34" width="220" height="82" rx="8" fill="#d4f3df" stroke="#137a3a" stroke-width="2"></rect>
+                        <text x="694" y="72" text-anchor="middle" fill="#111111" font-size="16" font-weight="600">Reading View</text>
+                        <text x="694" y="96" text-anchor="middle" fill="#333333" font-size="13">2-Layer Host · Zoom</text>
+
+                        <rect x="584" y="140" width="220" height="82" rx="8" fill="#ffe5c2" stroke="#c96a00" stroke-width="2"></rect>
+                        <text x="694" y="178" text-anchor="middle" fill="#111111" font-size="16" font-weight="600">CM6 Live Preview</text>
+                        <text x="694" y="202" text-anchor="middle" fill="#333333" font-size="13">Lossless · 0px Jitter</text>
+
+                        <line x1="804" y1="75" x2="870" y2="125" stroke="#333333" stroke-width="2"></line>
+                        <line x1="804" y1="181" x2="870" y2="125" stroke="#333333" stroke-width="2"></line>
+
+                        <rect x="870" y="80" width="380" height="90" rx="8" fill="#d6e8ff" stroke="#0d5bd9" stroke-width="2"></rect>
+                        <text x="1060" y="122" text-anchor="middle" fill="#000000" font-size="16" font-weight="700">DeviceStorageAdapter (Local Isolation)</text>
+                        <text x="1060" y="146" text-anchor="middle" fill="#000000" font-size="13">Obsidian v1.16.x + Boox Nova3 Color Chr 85</text>
+                      </svg>
+                    </div>
+                  </div>
+
+                  <h3>嵌套图表隔离校验</h3>
+                  <div class="callout" data-callout="note" id="callout-note">
+                    <div class="callout-title">Note · 信息提示（BOOX 彩墨浅蓝底 + 纯黑字）</div>
+                    <p>嵌套在标注块中的 Mermaid 图表绝不可突破父级标注块边界。</p>
+                    <div class="block-language-mermaid" id="nested-mermaid-host">
+                      <div class="mermaid">
+                        <svg viewBox="0 0 1100 120" width="100%" style="max-width: 1100px;" role="img" aria-label="Nested">
+                          <rect x="10" y="20" width="1080" height="80" rx="6" fill="#d6e8ff" stroke="#0d5bd9" stroke-width="2"></rect>
+                          <text x="550" y="66" text-anchor="middle" fill="#000000" font-size="16">Nested Mermaid Must Stay Inside Callout</text>
+                        </svg>
+                      </div>
+                    </div>
+                  </div>
+
+                  <h2>二、宽代码块可选破栏与极细滚动条（M1 / M6）</h2>
+                  <div class="el-pre" id="wide-code-el-pre">
+                    <pre class="rmd-test-pre" id="wide-code-pre"><code>const effectiveMaxBreakoutWidthPx = device.deviceMaxBreakoutWidthPx !== null ? device.deviceMaxBreakoutWidthPx : settings.maxBreakoutWidthPx; // 1440px default, 0 = uncapped on 4K desktop without syncing via Syncthing</code></pre>
+                  </div>
+
+                  <h2>三、BOOX Nova3 Color 语义标注块与高对比网格（M4 / QC-09）</h2>
+                  <div class="callout" data-callout="tip" id="callout-tip">
+                    <div class="callout-title">Tip · 成功与推荐实践</div>
+                    <p>采用浅绿底色 <code>#D4F3DF</code> 配纯黑粗体文字与 <code>2px #137A3A</code> 边框，彻底规避彩墨屏白字暗底发虚。</p>
+                  </div>
+                  <div class="callout" data-callout="warning" id="callout-warning">
+                    <div class="callout-title">Warning · 本机专属参数隔离提示</div>
+                    <p>墨水屏模式与本机最大展开宽度仅保存于当前设备本地缓存，绝不污染 <code>data.json</code>。</p>
+                  </div>
+                  <div class="callout" data-callout="danger" id="callout-danger">
+                    <div class="callout-title">Danger · 高危兼容禁令</div>
+                    <p>严禁在样式表中使用 <code>@layer</code>、<code>:has()</code>、<code>:is()</code>、<code>light-dark()</code> 或 <code>inset:</code>。</p>
+                  </div>
+                  <div class="callout" data-callout="quote" id="callout-quote">
+                    <div class="callout-title">Quote · 排版减法原则</div>
+                    <p>零常驻工具栏、零行列统计噪音徽标、零盒子套盒子卡片阴影。</p>
+                  </div>
+
+                  <blockquote>
+                    <p>引用块在墨水屏模式下呈现 4px 纯黑左竖线与 #F5F5F5 浅底。</p>
+                  </blockquote>
+
+                  <div class="el-table" id="eink-table-host">
+                    <table id="eink-table">
+                      <thead>
+                        <tr>
+                          <th>编号</th>
+                          <th>语义模块</th>
+                          <th>色彩规范</th>
+                          <th>边框</th>
+                          <th>关键说明</th>
+                          <th>耗时</th>
+                          <th>覆盖率</th>
+                          <th>隔离策略</th>
+                          <th>平台基线</th>
+                          <th>验收</th>
+                        </tr>
+                      </thead>
+                      <tbody id="eink-tbody"></tbody>
+                    </table>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      var body = document.getElementById("eink-tbody");
+      var rows = [
+        ["E-01", "表头配色", "#D6E8FF", "2px #000", "浅蓝底纯黑粗体，高对比不糊字", "0.4 ms", "100.0%", "仅本机", "Boox Chr 85", "通过"],
+        ["E-02", "正文网格", "#FFFFFF", "1.5px #000", "纯白无斑马纹，杜绝抖动噪点", "0.3 ms", "99.4%", "仅本机", "Boox Chr 85", "通过"],
+        ["E-03", "语义提示", "#D4F3DF", "2px #137A3A", "浅底深框替代白字暗底徽章", "0.2 ms", "98.8%", "仅本机", "Boox Chr 85", "通过"],
+        ["E-04", "警示标签", "#FFE5C2", "2px #C96A00", "暖琥珀标识本机专属选项", "0.2 ms", "99.1%", "仅本机", "Obsidian 1.16", "通过"],
+        ["E-05", "危险提醒", "#FAD8D8", "2px #C62828", "零动画零阴影零模糊滤镜", "0.1 ms", "100.0%", "仅本机", "Boox Chr 85", "通过"],
+        ["E-06", "引用标注", "#ECDCF9", "2px #6A329F", "一致的彩墨屏视觉连续性", "0.1 ms", "97.9%", "仅本机", "Boox Chr 85", "通过"],
+        ["E-07", "代码区块", "#F5F5F5", "2px #000", "清晰等宽字体与高对比外框", "0.2 ms", "98.5%", "全库同步", "v1.16 / Chr 85", "通过"],
+        ["E-08", "宽幅图表", "#FFFFFF", "2px #000", "纯白画布与纯黑矢量线条", "0.5 ms", "99.0%", "全库同步", "v1.16 / Chr 85", "通过"]
+      ];
+      for (var i = 0; i < 20; i++) {
+        var r = rows[i % rows.length];
+        var tr = document.createElement("tr");
+        tr.innerHTML =
+          "<td>E-" + (i + 1 < 10 ? "0" + (i + 1) : i + 1) + "</td>" +
+          "<td>" + r[1] + "</td>" +
+          "<td><code>" + r[2] + "</code></td>" +
+          "<td>" + r[3] + "</td>" +
+          "<td>" + r[4] + "</td>" +
+          "<td>" + r[5] + "</td>" +
+          "<td>" + r[6] + "</td>" +
+          "<td>" + r[7] + "</td>" +
+          "<td>" + r[8] + "</td>" +
+          "<td>" + r[9] + "</td>";
+        body.appendChild(tr);
+      }
+    })();
+  </script>
+</body>
+</html>

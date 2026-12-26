@@ -11,7 +11,11 @@ import {
 } from "./constants";
 import type ReadableMdPlugin from "./main";
 import { sanitizeNullableBreakoutCap } from "./storage/settings-schema";
-import type { DeviceBreakoutOverride, StickyHeaderMode } from "./types";
+import type {
+  DeviceBreakoutOverride,
+  EinkMode,
+  StickyHeaderMode,
+} from "./types";
 
 function formatCapLabel(value: number): string {
   return value === 0 ? "无上限" : value + " px";
@@ -19,19 +23,14 @@ function formatCapLabel(value: number): string {
 
 function buildDeviceStatusText(plugin: ReadableMdPlugin): string {
   const effective = plugin.getEffectiveConfig();
-  const modeLabel =
-    plugin.deviceProfile.deviceBreakoutOverride === "force-off"
-      ? "本机关闭破栏"
-      : plugin.deviceProfile.deviceBreakoutOverride === "force-on"
-        ? "本机开启破栏"
-        : effective.breakoutEnabled
-          ? "破栏已开启"
-          : "破栏已关闭";
+  const einkLabel = effective.einkActive
+    ? "墨水屏高对比已激活（仅本机）"
+    : "桌面显示 · 墨水屏关闭";
   const capLabel =
     plugin.deviceProfile.deviceMaxBreakoutWidthPx !== null
       ? "本机上限 " + formatCapLabel(effective.effectiveMaxBreakoutWidthPx)
       : "全库上限 " + formatCapLabel(effective.effectiveMaxBreakoutWidthPx);
-  return "当前设备：" + modeLabel + " · " + capLabel;
+  return "当前设备：" + einkLabel + " · " + capLabel;
 }
 
 export class ReadableMdSettingTab extends PluginSettingTab {
@@ -76,7 +75,22 @@ export class ReadableMdSettingTab extends PluginSettingTab {
       text: "以下选项仅保存在当前设备的本地缓存中，不会写入 Vault 或通过 Syncthing 同步，可放心单独为大屏或墨水屏调节显示参数。",
     });
 
-    // Phase 2 inserts einkHighContrastMode dropdown above deviceBreakoutOverride.
+    new Setting(localPanel)
+      .setName("墨水屏高对比精读模式")
+      .setDesc("启用纯黑 1.5px 实线表格网格、浅蓝表头与零动画，专为 Boox 彩墨/墨水屏优化。")
+      .addDropdown((dropdown) => {
+        dropdown
+          .addOption("auto", "自动检测")
+          .addOption("on", "强制开启")
+          .addOption("off", "关闭")
+          .setValue(this.plugin.deviceProfile.einkHighContrastMode)
+          .onChange((value) => {
+            this.plugin.saveDeviceProfile({
+              einkHighContrastMode: value as EinkMode,
+            });
+            updateStatus();
+          });
+      });
 
     new Setting(localPanel)
       .setName("本机宽表破栏覆盖")
@@ -359,6 +373,66 @@ export class ReadableMdSettingTab extends PluginSettingTab {
           });
       });
 
-    // Phase 2 & Phase 3 append Group 2 (阅读态按需微交互) and Group 3 (全局长文阅读增强) here.
+    syncGroup.createDiv({
+      cls: "rmd-settings-group-title",
+      text: "三、全局长文阅读增强",
+    });
+
+    new Setting(syncGroup)
+      .setName("宽幅 Mermaid / SVG 图表破栏与点击放大")
+      .setDesc("顶层宽图表随窗格对称展开；阅读态点击图表可弹出缩放拖拽检视窗口。")
+      .addToggle((toggle) => {
+        toggle
+          .setValue(this.plugin.settings.enableWideMermaidBreakout)
+          .onChange(async (value) => {
+            await this.plugin.saveSettings({ enableWideMermaidBreakout: value });
+          });
+      });
+
+    new Setting(syncGroup)
+      .setName("宽代码块同源破栏（可选）")
+      .setDesc("允许顶层较宽代码块与宽表保持同源对称展开，默认关闭以维持紧凑代码阅读。")
+      .addToggle((toggle) => {
+        toggle
+          .setValue(this.plugin.settings.enableWideCodeBreakout)
+          .onChange(async (value) => {
+            await this.plugin.saveSettings({ enableWideCodeBreakout: value });
+          });
+      });
+
+    new Setting(syncGroup)
+      .setName("中西文混排微距与防孤字折行")
+      .setDesc("在支持的渲染内核上启用纯视图层排版间距与折行优化，不向原文或剪贴板插入空格。")
+      .addToggle((toggle) => {
+        toggle
+          .setValue(this.plugin.settings.enableCjkAutospaceAndWrap)
+          .onChange(async (value) => {
+            await this.plugin.saveSettings({ enableCjkAutospaceAndWrap: value });
+          });
+      });
+
+    new Setting(syncGroup)
+      .setName("章节“上松下紧”间距秩序")
+      .setDesc("拉大章节前留白并收紧标题与正文间距，配合轻量分隔线强化阅读层次。")
+      .addToggle((toggle) => {
+        toggle
+          .setValue(this.plugin.settings.enableHeadingRhythm)
+          .onChange(async (value) => {
+            await this.plugin.saveSettings({ enableHeadingRhythm: value });
+          });
+      });
+
+    new Setting(syncGroup)
+      .setName("极细主题融合滚动条")
+      .setDesc("在表格与代码块横向滚动区域使用极细主题融合滚动条，兼容旧版墨水屏内核。")
+      .addToggle((toggle) => {
+        toggle
+          .setValue(this.plugin.settings.enableThinScrollbars)
+          .onChange(async (value) => {
+            await this.plugin.saveSettings({ enableThinScrollbars: value });
+          });
+      });
+
+    // Phase 3 appends Group 2 (阅读态按需微交互) and compactPropertiesThreshold here.
   }
 }
