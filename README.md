@@ -77,8 +77,12 @@ npm run build
 # 2. 预览部署计划（默认 dry-run，不修改 Vault）
 bash scripts/install-to-vault.sh --vault /path/to/your/vault
 
-# 3. 确认后正式写入并自动校验 SHA-256
+# 3. 确认后正式写入并自动校验 SHA-256（桌面端 .obsidian）
 bash scripts/install-to-vault.sh --vault /path/to/your/vault --apply
+
+# 4. （可选）多端分配置目录（如移动端/平板/墨水屏 .obsidian-mobile，或 Send-Only 镜像库首次初始化插件目录）
+bash scripts/install-to-vault.sh --vault /path/to/your/vault --config-dir .obsidian-mobile --apply
+bash scripts/install-to-vault.sh --vault /path/to/mirror-vault --config-dir .obsidian --create-config --apply
 ```
 
 安装完成后在 Obsidian「设置 -> 第三方插件」中启用 **Readable MD — Smart Tables & Prose**。
