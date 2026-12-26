@@ -1,0 +1,10 @@
+{
+  "id": "readable-md",
+  "name": "Readable MD — Smart Tables & Prose",
+  "version": "0.1.0",
+  "minAppVersion": "1.5.0",
+  "description": "Zero-mutation CJK smart table column sizing, 4K symmetrical wide-table & Mermaid breakout, 2D sticky freeze, and Syncthing-safe E-Ink readability.",
+  "author": "springtian1982",
+  "authorUrl": "https://github.com/springtian1982/obsidian-readable-md",
+  "isDesktopOnly": false
+}

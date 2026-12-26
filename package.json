@@ -1,0 +1,26 @@
+{
+  "name": "obsidian-readable-md",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Zero-mutation CJK smart table column sizing, 4K symmetrical wide-table & Mermaid breakout, 2D sticky freeze, and Syncthing-safe E-Ink readability.",
+  "main": "main.js",
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "build": "node esbuild.config.mjs --production",
+    "build:dev": "node esbuild.config.mjs",
+    "pretest": "npm run build",
+    "test": "vitest run",
+    "test:visual": "node tests/visual/run-visual.mjs",
+    "verify:all": "npm run typecheck && npm run build && npm test && npm run test:visual"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "acorn": "^8.14.0",
+    "esbuild": "^0.25.0",
+    "jsdom": "^26.0.0",
+    "obsidian": "1.16.0",
+    "playwright-core": "^1.51.0",
+    "typescript": "^5.8.0",
+    "vitest": "^3.0.0"
+  }
+}

@@ -3,7 +3,7 @@
 > **Plan Path**: `docs/plans/phase-0-foundation.md`  
 > **Master Index**: [docs/plans/README.md](./README.md)  
 > **Upstream Contracts**: [docs/01_obsidian_readable_md_architecture_and_design.md](../01_obsidian_readable_md_architecture_and_design.md) · [docs/02_upstream_research_and_contracts.md](../02_upstream_research_and_contracts.md) · [docs/DESIGN.md](../DESIGN.md) · [docs/DECISIONS_AND_LESSONS.md](../DECISIONS_AND_LESSONS.md)  
-> **Phase Status**: `MISSION I: APPROVED — Gate #24` | `MISSION II: NOT STARTED`
+> **Phase Status**: `MISSION I: APPROVED — Gate #24` | `MISSION II: COMPLETED — Gate #35`
 
 ---
 
@@ -270,22 +270,22 @@ Every command below MUST exit `0` before Phase 0 sign-off:
 
 Before `@ops-scribe` creates the atomic Phase 0 git commit (`feat(foundation): scaffold ES2018 build, compat ratchet, shared contracts, and Playwright harness`), the following checklist MUST be verified and filled with **actual** outputs:
 
-- [ ] `npm run typecheck` passed (`0` errors)
-- [ ] `npm run build` passed; actual byte counts recorded below (`< 35,840` bytes)
-- [ ] `npm test` passed (`compat-ratchet.test.ts` + `device-storage.test.ts` 100% green)
-- [ ] `npm run test:visual` passed (0 console errors; baseline screenshots inspected)
-- [ ] `scripts/install-to-vault.sh` dry-run & temp-vault apply verified
-- [ ] `@architect` Phase 0 code & contract review APPROVED
-- [ ] Any new pitfalls discovered during Phase 0 appended to `docs/DECISIONS_AND_LESSONS.md` (`L-xxx`) AND cross-referenced in `docs/plans/phase-1-core-tables.md` §2.2
+- [x] `npm run typecheck` passed (`0` errors)
+- [x] `npm run build` passed; actual byte counts recorded below (`< 35,840` bytes)
+- [x] `npm test` passed (`compat-ratchet.test.ts` + `device-storage.test.ts` 100% green)
+- [x] `npm run test:visual` passed (0 console errors; baseline screenshots inspected)
+- [x] `scripts/install-to-vault.sh` dry-run & temp-vault apply verified
+- [x] `@architect` Phase 0 code & contract review APPROVED (`#35`)
+- [x] Any new pitfalls discovered during Phase 0 appended to `docs/DECISIONS_AND_LESSONS.md` (`L-014`, `L-015`) AND cross-referenced in `docs/plans/phase-1-core-tables.md` §2.2
 
-### Phase 0 Execution Record Ledger (Populate in MISSION II Prior to Commit)
+### Phase 0 Execution Record Ledger (Populated Prior to Commit)
 
 | Metric / Deliverable | Actual Result | Evidence / Artifact Link |
 | :--- | :--- | :--- |
-| **Typecheck (`tsc --noEmit`)** | *(pending MISSION II)* | — |
-| **Bundle Sizes (`manifest.json` + `main.js` + `styles.css`)** | *(pending MISSION II)* | — |
-| **Vitest Results (`compat-ratchet` + `device-storage`)** | *(pending MISSION II)* | — |
-| **Playwright Harness Smoke & Token Verification** | *(pending MISSION II)* | — |
-| **Installer Dry-Run / Temp Apply SHA-256 Check** | *(pending MISSION II)* | — |
-| **New Pitfalls / Lessons Logged (`L-xxx`)** | *(pending MISSION II)* | — |
-| **Architecture Gate Verdict & Commit SHA** | *(pending MISSION II)* | — |
+| **Typecheck (`tsc --noEmit`)** | `PASS` (`0` errors, `strict: true`, `ES2018`) | `npm run typecheck` (`#33`, `#34`, `#35`) |
+| **Bundle Sizes (`manifest.json` + `main.js` + `styles.css`)** | `422 B + 7,044 B + 11,314 B = 18,780 B / 35,840 B` (`52.4%`, `17,060 B` headroom) | `npm run build` (`esbuild --target=es2018`, `3ms`) |
+| **Vitest Results (`compat-ratchet` + `device-storage`)** | `2/2` suites, `14/14` tests `PASS` (`compat-ratchet`: `7/7`, `device-storage`: `7/7`) | `npm test` (`tests/compat-ratchet.test.ts`, `tests/device-storage.test.ts`) |
+| **Playwright Harness Smoke & Token Verification** | `9/9` VPs + `3840×2160` `PASS` (`0` console/page errors; Seam Lock #1 modal `366.6px` @ `390px`, `722px` @ `768px`, `1384px` @ `4K`) | `npm run test:visual` (`tests/visual/run-visual.mjs`, `#34`, `#35`) |
+| **Installer Dry-Run / Temp Apply SHA-256 Check** | `--dry-run` wrote `0` files; `--apply` copied exact `3` files with matching SHA-256; temp dir cleaned | `scripts/install-to-vault.sh` (`#34`, `#35`) |
+| **New Pitfalls / Lessons Logged (`L-xxx`)** | `L-014` (`obsidian@1.16.0` types-only Vitest alias -> `tests/mocks/obsidian.ts`), `L-015` (upfront `localStorage` probe -> `memory-fallback`) | `docs/DECISIONS_AND_LESSONS.md` (`L-014`, `L-015`) |
+| **Architecture Gate Verdict & Commit SHA** | `APPROVED` (`0` Blocking, `0` Major — `#35`); atomic commit recorded in `docs/plans/README.md` §4 | Gate `#35` (`npm run verify:all` exit `0`) |

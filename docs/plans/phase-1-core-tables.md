@@ -47,6 +47,7 @@ Phase 1 delivers the complete core table engine (`T1`–`T5`) across both **Obsi
 | **Seam Lock #4 (`L-004`)** | `<input type="range" min="960" max="3200">` cannot emit `0`. | Pair slider with explicit companion `无上限` toggle/button in `src/settings.ts`. |
 | **Planner Nuance C** | Phase 3 T6 sort & TSV need identical visible-text extraction excluding `.katex-mathml` & `.rmd-sort-icon`. | Export `extractCellVisibleText(cell)` from `src/table/sizer.ts` as a first-class public primitive now so Phase 3 reuses it directly! |
 | **Planner Nuance D** | Reading View `.rmd-table-host` CSS (`margin-top: 16px`, `.rmd-scroll-2d`, hover pill) must never bleed onto Live Preview `.cm-table-widget`. | Use distinct marker class `.rmd-lp-table-host` on `.cm-embed-block.cm-table-widget`, sharing only breakout CSS custom properties. |
+| **Phase 0 `L-014`** | `obsidian@1.16.0` ships `.d.ts` types only (no JS entry), breaking Vitest imports of `"obsidian"`. | Reuse `tests/mocks/obsidian.ts` (aliased in `vitest.config.ts`) for any Phase 1 test importing Obsidian runtime classes (`Plugin`, `MarkdownView`, `PluginSettingTab`, etc.). |
 
 ---
 

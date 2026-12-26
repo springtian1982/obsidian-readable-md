@@ -1,0 +1,514 @@
+/* High-Fidelity Obsidian DOM Base Fixture CSS (Zero CDN, Chromium 85 compatible) */
+
+:root,
+.theme-light {
+  --file-line-width: 700px;
+  --background-primary: #ffffff;
+  --background-secondary: #f6f6f6;
+  --background-modifier-border: #e0e0e0;
+  --background-modifier-hover: #eceff3;
+  --text-normal: #222222;
+  --text-muted: #5c5c5c;
+  --text-faint: #888888;
+  --interactive-accent: #6b5ce7;
+  --font-text: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Noto Sans CJK SC", "Microsoft YaHei", sans-serif;
+  --font-monospace: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --code-background: #f4f4f6;
+  --table-background: #ffffff;
+  --table-border-width: 1px;
+  --table-border-color: #dcdee2;
+  --table-header-background: #f5f6f8;
+  --table-header-background-hover: #eceff3;
+  --table-header-weight: 600;
+  --table-row-alt-background: rgba(0, 0, 0, 0.022);
+  --table-row-background-hover: rgba(0, 0, 0, 0.032);
+  --table-column-min-width: 6ch;
+  --table-column-max-width: 300px;
+  --table-text-size: 0.92em;
+  --table-line-height: 1.55;
+  --scrollbar-bg: transparent;
+  --scrollbar-thumb-bg: rgba(34, 34, 34, 0.18);
+  --scrollbar-active-thumb-bg: rgba(34, 34, 34, 0.36);
+  --layer-cover: 5;
+  --layer-sidedock: 10;
+  --layer-popover: 30;
+  --layer-modal: 50;
+  --layer-notice: 60;
+  --layer-tooltip: 70;
+}
+
+.theme-dark {
+  --file-line-width: 700px;
+  --background-primary: #1e1e1e;
+  --background-secondary: #262626;
+  --background-modifier-border: #363636;
+  --background-modifier-hover: #303030;
+  --text-normal: #dadada;
+  --text-muted: #a3a3a3;
+  --text-faint: #777777;
+  --interactive-accent: #8b7cf6;
+  --code-background: #282a30;
+  --table-background: #1e1e1e;
+  --table-border-width: 1px;
+  --table-border-color: #383838;
+  --table-header-background: #272727;
+  --table-header-background-hover: #303030;
+  --table-header-weight: 600;
+  --table-row-alt-background: rgba(255, 255, 255, 0.022);
+  --table-row-background-hover: rgba(255, 255, 255, 0.05);
+  --scrollbar-bg: transparent;
+  --scrollbar-thumb-bg: rgba(218, 218, 218, 0.20);
+  --scrollbar-active-thumb-bg: rgba(218, 218, 218, 0.38);
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  height: 100%;
+  background: var(--background-primary);
+  color: var(--text-normal);
+  font-family: var(--font-text);
+  font-size: 15px;
+  line-height: 1.65;
+}
+
+.workspace {
+  display: flex;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+}
+
+.workspace-split {
+  display: flex;
+  flex: 1 1 auto;
+  min-width: 0;
+  height: 100%;
+}
+
+.workspace-leaf {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 0;
+  min-width: 0;
+  height: 100%;
+  border-right: 1px solid var(--background-modifier-border);
+}
+
+.workspace-leaf:last-child {
+  border-right: 0;
+}
+
+.workspace-leaf.is-hidden {
+  display: none;
+}
+
+.workspace-leaf-content {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 0;
+  height: 100%;
+}
+
+.view-header {
+  flex: 0 0 40px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 16px;
+  background: var(--background-secondary);
+  border-bottom: 1px solid var(--background-modifier-border);
+  font-size: 13px;
+  color: var(--text-muted);
+  z-index: var(--layer-cover);
+}
+
+.view-header-title {
+  font-weight: 600;
+  color: var(--text-normal);
+}
+
+.view-content {
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.markdown-reading-view,
+.markdown-source-view.mod-cm6 {
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.markdown-preview-view {
+  flex: 1 1 auto;
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding: 28px 32px 64px;
+  background: var(--background-primary);
+}
+
+.markdown-preview-view.is-readable-line-width .markdown-preview-sizer {
+  width: 100%;
+  max-width: var(--file-line-width);
+  margin-left: auto;
+  margin-right: auto;
+}
+
+.inline-title {
+  font-size: 1.85em;
+  font-weight: 700;
+  line-height: 1.25;
+  margin: 0 0 14px;
+}
+
+.metadata-container {
+  margin: 0 0 22px;
+  padding: 10px 14px;
+  border: 1px solid var(--background-modifier-border);
+  border-radius: 6px;
+  background: var(--background-secondary);
+  font-size: 13px;
+}
+
+.metadata-properties-heading {
+  font-weight: 600;
+  color: var(--text-muted);
+  margin-bottom: 8px;
+}
+
+.metadata-container.is-collapsed .metadata-content {
+  display: none;
+}
+
+.metadata-property {
+  display: flex;
+  gap: 12px;
+  padding: 3px 0;
+}
+
+.metadata-property-key {
+  width: 120px;
+  color: var(--text-muted);
+  flex: 0 0 auto;
+}
+
+.metadata-property-value {
+  color: var(--text-normal);
+  min-width: 0;
+}
+
+h2 {
+  font-size: 1.35em;
+  margin: 1.5em 0 0.55em;
+}
+
+p {
+  margin: 0 0 1em;
+}
+
+code {
+  font-family: var(--font-monospace);
+  font-size: 0.9em;
+  padding: 1px 5px;
+  border-radius: 4px;
+  background: var(--code-background);
+}
+
+/* Authentic KaTeX sr-only MathML rule so visual fixtures render .katex-html once */
+.katex-mathml {
+  position: absolute;
+  clip: rect(1px, 1px, 1px, 1px);
+  padding: 0;
+  border: 0;
+  height: 1px;
+  width: 1px;
+  overflow: hidden;
+}
+
+/* Native Obsidian el-table mimics theme overflow-x: auto to test Seam Lock #2 overrides */
+.el-table {
+  margin: 16px 0;
+  overflow-x: auto;
+}
+
+table {
+  border-collapse: collapse;
+  width: 100%;
+  font-size: var(--table-text-size);
+  line-height: var(--table-line-height);
+  background: var(--table-background);
+}
+
+th,
+td {
+  border: var(--table-border-width) solid var(--table-border-color);
+  padding: 8px 12px;
+  text-align: left;
+  vertical-align: top;
+}
+
+th {
+  background: var(--table-header-background);
+  font-weight: var(--table-header-weight);
+}
+
+.callout {
+  margin: 16px 0;
+  padding: 12px 16px;
+  border-left: 4px solid var(--interactive-accent);
+  border-radius: 4px;
+  background: var(--background-secondary);
+}
+
+.callout-title {
+  font-weight: 700;
+  margin-bottom: 6px;
+}
+
+blockquote {
+  margin: 16px 0;
+  padding: 8px 16px;
+  border-left: 3px solid var(--background-modifier-border);
+  color: var(--text-muted);
+}
+
+.block-language-mermaid {
+  margin: 16px 0;
+  padding: 12px;
+  border: 1px solid var(--background-modifier-border);
+  border-radius: 6px;
+  background: var(--background-primary);
+}
+
+.mermaid svg {
+  display: block;
+  max-width: 100%;
+  height: auto;
+}
+
+.bases-view {
+  margin: 16px 0;
+  padding: 10px 12px;
+  border: 1px dashed var(--background-modifier-border);
+  border-radius: 6px;
+  font-size: 13px;
+  color: var(--text-muted);
+}
+
+/* CM6 Live Preview Scaffold */
+.cm-editor {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.cm-scroller {
+  flex: 1 1 auto;
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding: 24px 0 64px;
+  background: var(--background-primary);
+}
+
+.cm-sizer {
+  display: flex;
+  align-items: flex-start;
+  width: 100%;
+  min-height: 100%;
+}
+
+.cm-gutters {
+  flex: 0 0 56px;
+  width: 56px;
+  padding: 0 8px;
+  text-align: right;
+  font-family: var(--font-monospace);
+  font-size: 12px;
+  color: var(--text-faint);
+  border-right: 1px solid var(--background-modifier-border);
+  user-select: none;
+}
+
+.cm-gutters.is-hidden {
+  display: none;
+}
+
+.cm-contentContainer {
+  flex: 1 1 auto;
+  min-width: 0;
+  padding: 0 28px;
+}
+
+.markdown-source-view.is-readable-line-width .cm-content {
+  width: 100%;
+  max-width: var(--file-line-width);
+  margin-left: auto;
+  margin-right: auto;
+}
+
+.cm-line {
+  min-height: 1.65em;
+  margin-bottom: 4px;
+}
+
+.cm-embed-block.cm-table-widget {
+  position: relative;
+  margin: 14px 0;
+}
+
+.cm-table-widget .table-wrapper {
+  overflow-x: auto;
+}
+
+.cm-table-widget .table-col-btn,
+.cm-table-widget .table-row-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 11px;
+  color: var(--text-faint);
+  background: var(--background-secondary);
+  border: 1px solid var(--background-modifier-border);
+}
+
+.cm-table-widget .table-col-btn {
+  position: absolute;
+  top: 0;
+  right: -18px;
+  width: 16px;
+  bottom: 18px;
+}
+
+.cm-table-widget .table-row-btn {
+  height: 16px;
+  margin-top: 2px;
+}
+
+.cm-table-widget .table-col-drag-handle,
+.cm-table-widget .table-row-drag-handle {
+  position: absolute;
+  width: 6px;
+  height: 6px;
+  border-radius: 999px;
+  background: var(--text-faint);
+  opacity: 0.4;
+}
+
+.cm-table-widget .table-col-drag-handle {
+  top: -8px;
+  left: 50%;
+  transform: translateX(-50%);
+}
+
+.cm-table-widget .table-row-drag-handle {
+  top: 50%;
+  left: -10px;
+  transform: translateY(-50%);
+}
+
+/* Modal Scaffold */
+.modal-container {
+  position: fixed;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  z-index: var(--layer-modal);
+}
+
+.modal-container.is-open {
+  display: flex;
+}
+
+.modal-bg {
+  position: fixed;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  background: rgba(0, 0, 0, 0.48);
+}
+
+.modal {
+  position: relative;
+  z-index: 1;
+  background: var(--background-primary);
+  color: var(--text-normal);
+  border: 1px solid var(--background-modifier-border);
+  border-radius: 10px;
+  overflow: hidden;
+}
+
+.modal-close-button {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+}
+
+.rmd-modal-header {
+  height: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 16px;
+  background: var(--background-secondary);
+  border-bottom: 1px solid var(--background-modifier-border);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.rmd-modal-body {
+  padding: 16px;
+  overflow: auto;
+  max-height: calc(90vh - 44px);
+}
+
+/* Responsive mobile padding */
+@media (max-width: 600px) {
+  .markdown-preview-view {
+    padding: 16px 14px 40px;
+  }
+
+  .cm-contentContainer {
+    padding: 0 12px;
+  }
+}
+
+/* Print scaffold */
+@media print {
+  .workspace,
+  .workspace-split,
+  .workspace-leaf,
+  .workspace-leaf-content,
+  .view-content,
+  .markdown-reading-view,
+  .markdown-preview-view {
+    height: auto;
+    overflow: visible;
+  }
+
+  .view-header {
+    display: none;
+  }
+}

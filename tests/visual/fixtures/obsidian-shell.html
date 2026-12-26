@@ -1,0 +1,332 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Obsidian Readable MD — Visual Verification Harness</title>
+  <link rel="stylesheet" href="./obsidian-base.css" />
+</head>
+<body class="theme-light">
+  <div class="workspace">
+    <div class="workspace-split">
+      <!-- Primary Leaf: Reading View -->
+      <div class="workspace-leaf" id="leaf-reading">
+        <div class="workspace-leaf-content" data-type="markdown">
+          <div class="view-header">
+            <span class="view-header-title">多端排版与智能表格基准笔记.md</span>
+            <span>阅读视图 · Readable MD</span>
+          </div>
+          <div class="view-content">
+            <div class="markdown-reading-view">
+              <div class="markdown-preview-view markdown-rendered is-readable-line-width" id="preview-pane">
+                <div class="markdown-preview-sizer markdown-preview-section">
+                  <div class="mod-header">
+                    <div class="inline-title">多端排版与智能表格基准笔记</div>
+                    <div class="metadata-container" id="props-container">
+                      <div class="metadata-properties-heading">
+                        <span class="metadata-properties-heading-title">属性</span>
+                      </div>
+                      <div class="metadata-content">
+                        <div class="metadata-properties">
+                          <div class="metadata-property" data-property-key="tags">
+                            <div class="metadata-property-key">tags</div>
+                            <div class="metadata-property-value">obsidian, typography, cjk</div>
+                          </div>
+                          <div class="metadata-property" data-property-key="status">
+                            <div class="metadata-property-key">status</div>
+                            <div class="metadata-property-value">active</div>
+                          </div>
+                          <div class="metadata-property" data-property-key="device">
+                            <div class="metadata-property-key">device</div>
+                            <div class="metadata-property-value">4k-desktop / boox-nova3-color</div>
+                          </div>
+                          <div class="metadata-property" data-property-key="cssclasses">
+                            <div class="metadata-property-key">cssclasses</div>
+                            <div class="metadata-property-value">default</div>
+                          </div>
+                          <div class="metadata-property" data-property-key="updated">
+                            <div class="metadata-property-key">updated</div>
+                            <div class="metadata-property-value">2026-12-26</div>
+                          </div>
+                          <div class="metadata-property" data-property-key="version">
+                            <div class="metadata-property-key">version</div>
+                            <div class="metadata-property-value">0.1.0</div>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+
+                  <h2>一、窄表保持正文列宽（双模态约束）</h2>
+                  <p>常规段落、标题、列表与窄表格严格约束在 Obsidian 原生 <code>--file-line-width: 700px</code> 阅读列宽内，确保长文阅读舒适且无需频繁左右扫视。</p>
+
+                  <div class="el-table" id="narrow-table-host">
+                    <table id="narrow-table">
+                      <thead>
+                        <tr>
+                          <th>阶段</th>
+                          <th>状态</th>
+                          <th>负责模块</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        <tr>
+                          <td>Phase 0</td>
+                          <td>进行中</td>
+                          <td>构建与视觉基准</td>
+                        </tr>
+                        <tr>
+                          <td>Phase 1</td>
+                          <td>待启动</td>
+                          <td>智能表格与双管线</td>
+                        </tr>
+                        <tr>
+                          <td>Phase 2</td>
+                          <td>待启动</td>
+                          <td>阅读增强与墨水屏</td>
+                        </tr>
+                      </tbody>
+                    </table>
+                  </div>
+
+                  <h2>二、宽幅 CJK 混合表格（代码、数值与公式）</h2>
+                  <div class="el-table" id="wide-table-host">
+                    <table id="wide-table">
+                      <thead>
+                        <tr>
+                          <th>模块</th>
+                          <th>核心职责</th>
+                          <th>标识契约</th>
+                          <th>阶段</th>
+                          <th style="text-align: center;">对齐</th>
+                          <th>耗时</th>
+                          <th>覆盖率</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        <tr>
+                          <td>智能列宽</td>
+                          <td>CJK 1.85 倍视觉权重与 P85 抗异常值估算</td>
+                          <td><code>obsidian_readable_md_breakout_layout_engine_config_v1</code></td>
+                          <td>P1</td>
+                          <td style="text-align: center;">居中</td>
+                          <td>1.2 ms</td>
+                          <td>98.4%</td>
+                        </tr>
+                        <tr>
+                          <td>设备隔离</td>
+                          <td>本机屏幕参数独立写入本地缓存，避免同步覆盖墨水屏</td>
+                          <td><code>readable-md:device-profile</code></td>
+                          <td>P0</td>
+                          <td style="text-align: center;">居中</td>
+                          <td>0.4 ms</td>
+                          <td>100.0%</td>
+                        </tr>
+                        <tr>
+                          <td>公式处理</td>
+                          <td>精确忽略隐藏 MathML，避免 <span class="katex"><span class="katex-mathml">E=mc^2</span><span class="katex-html" aria-hidden="true">E=mc²</span></span> 宽度虚高</td>
+                          <td><code>extractCellVisibleText</code></td>
+                          <td>P1</td>
+                          <td style="text-align: center;">居中</td>
+                          <td>0.8 ms</td>
+                          <td>96.5%</td>
+                        </tr>
+                        <tr>
+                          <td>语义版本</td>
+                          <td>基准兼容 1.5.0 与 1.16.0，拒绝误判 IP 127.0.0.1</td>
+                          <td><code>minAppVersion</code></td>
+                          <td>P0</td>
+                          <td style="text-align: center;">居中</td>
+                          <td>0.1 ms</td>
+                          <td>99.2%</td>
+                        </tr>
+                      </tbody>
+                    </table>
+                  </div>
+
+                  <h2>三、嵌套上下文隔离校验（Callout / 引用 / 列表）</h2>
+                  <div class="callout" data-callout="tip">
+                    <div class="callout-title">提示 · 墨水屏高对比配色规范</div>
+                    <p>嵌套在标注块中的表格绝不可破栏溢出父容器边界。</p>
+                    <div class="el-table" id="callout-table-host">
+                      <table id="callout-table">
+                        <thead>
+                          <tr>
+                            <th>场景</th>
+                            <th>背景色</th>
+                            <th>边框</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          <tr>
+                            <td>表头</td>
+                            <td>#D6E8FF</td>
+                            <td>2px solid #000000</td>
+                          </tr>
+                          <tr>
+                            <td>提示</td>
+                            <td>#D4F3DF</td>
+                            <td>2px solid #137A3A</td>
+                          </tr>
+                        </tbody>
+                      </table>
+                    </div>
+                  </div>
+
+                  <blockquote>
+                    <p>引用块内表格保持父级宽度约束。</p>
+                    <table>
+                      <thead>
+                        <tr><th>项目</th><th>说明</th></tr>
+                      </thead>
+                      <tbody>
+                        <tr><td>零修改</td><td>绝不修改 Vault 中的 Markdown 原文</td></tr>
+                      </tbody>
+                    </table>
+                  </blockquote>
+
+                  <ul>
+                    <li>列表内嵌套表格：
+                      <table>
+                        <thead>
+                          <tr><th>键名</th><th>默认</th></tr>
+                        </thead>
+                        <tbody>
+                          <tr><td>maxBreakoutWidthPx</td><td>1440</td></tr>
+                        </tbody>
+                      </table>
+                    </li>
+                  </ul>
+
+                  <h2>四、Mermaid 图表与排除视图</h2>
+                  <div class="block-language-mermaid">
+                    <div class="mermaid">
+                      <svg viewBox="0 0 920 180" width="920" height="180" role="img" aria-label="Architecture Flow">
+                        <rect x="20" y="50" width="180" height="72" rx="8" fill="#e9f1fa" stroke="#1f4f82" stroke-width="2"></rect>
+                        <text x="110" y="92" text-anchor="middle" fill="#000000" font-size="14">SmartTableSizer</text>
+                        <line x1="200" y1="86" x2="260" y2="86" stroke="#333333" stroke-width="2"></line>
+                        <rect x="260" y="50" width="210" height="72" rx="8" fill="#f5f6f8" stroke="#333333" stroke-width="2"></rect>
+                        <text x="365" y="92" text-anchor="middle" fill="#000000" font-size="14">BreakoutLayoutEngine</text>
+                        <line x1="470" y1="86" x2="530" y2="86" stroke="#333333" stroke-width="2"></line>
+                        <rect x="530" y="50" width="170" height="72" rx="8" fill="#d4f3df" stroke="#137a3a" stroke-width="2"></rect>
+                        <text x="615" y="92" text-anchor="middle" fill="#000000" font-size="14">Reading View</text>
+                        <rect x="730" y="50" width="170" height="72" rx="8" fill="#ffe5c2" stroke="#c96a00" stroke-width="2"></rect>
+                        <text x="815" y="92" text-anchor="middle" fill="#000000" font-size="14">CM6 Live Preview</text>
+                      </svg>
+                    </div>
+                  </div>
+
+                  <div class="bases-view">
+                    Obsidian Bases View (hard excluded from smart table pipeline)
+                  </div>
+
+                  <div class="block-language-dataview">
+                    <table class="dataview table-view-table">
+                      <thead>
+                        <tr><th>File</th><th>Status</th></tr>
+                      </thead>
+                      <tbody>
+                        <tr><td>note-a.md</td><td>active</td></tr>
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Secondary Leaf: CM6 Live Preview -->
+      <div class="workspace-leaf is-hidden" id="leaf-lp">
+        <div class="workspace-leaf-content" data-type="markdown">
+          <div class="view-header">
+            <span class="view-header-title">实时预览编辑态.md</span>
+            <span>CM6 Live Preview</span>
+          </div>
+          <div class="view-content">
+            <div class="markdown-source-view mod-cm6 is-live-preview is-readable-line-width" id="lp-pane">
+              <div class="cm-editor">
+                <div class="cm-scroller" id="lp-scroller">
+                  <div class="cm-sizer">
+                    <div class="cm-gutters" id="lp-gutters">
+                      <div>1</div>
+                      <div>2</div>
+                      <div>3</div>
+                      <div>4</div>
+                      <div>5</div>
+                      <div>6</div>
+                      <div>7</div>
+                      <div>8</div>
+                    </div>
+                    <div class="cm-contentContainer">
+                      <div class="cm-content" id="lp-content">
+                        <div class="cm-line">## Live Preview 无损表格编辑器基准</div>
+                        <div class="cm-line">光标聚焦表格期间必须冻结列宽重算，禁止包壳或注入 colgroup。</div>
+                        <div class="cm-embed-block markdown-rendered cm-table-widget" id="lp-table-widget" contenteditable="false">
+                          <div class="table-wrapper">
+                            <table class="table-editor" id="lp-table">
+                              <thead>
+                                <tr>
+                                  <th><div class="table-cell-wrapper">字段</div></th>
+                                  <th><div class="table-cell-wrapper">说明与约束</div></th>
+                                  <th><div class="table-cell-wrapper">作用域</div></th>
+                                  <th><div class="table-cell-wrapper">取值</div></th>
+                                  <th><div class="table-cell-wrapper">备注</div></th>
+                                </tr>
+                              </thead>
+                              <tbody>
+                                <tr>
+                                  <td><div class="table-cell-wrapper">破栏宽度</div></td>
+                                  <td><div class="table-cell-wrapper">4K 大屏支持整数像素对称扩展与单边无上限</div></td>
+                                  <td><div class="table-cell-wrapper">本机</div></td>
+                                  <td><div class="table-cell-wrapper">2400</div></td>
+                                  <td><div class="table-cell-wrapper">不同步</div></td>
+                                </tr>
+                                <tr>
+                                  <td><div class="table-cell-wrapper">墨水屏</div></td>
+                                  <td><div class="table-cell-wrapper">纯黑实线网格与浅蓝表头，零阴影零动画</div></td>
+                                  <td><div class="table-cell-wrapper">本机</div></td>
+                                  <td><div class="table-cell-wrapper">auto</div></td>
+                                  <td><div class="table-cell-wrapper">Boox</div></td>
+                                </tr>
+                              </tbody>
+                            </table>
+                          </div>
+                          <div class="table-col-btn" title="添加列">+</div>
+                          <div class="table-row-btn" title="添加行">+</div>
+                          <div class="table-col-drag-handle"></div>
+                          <div class="table-row-drag-handle"></div>
+                        </div>
+                        <div class="cm-line">后续段落继续沿正文列宽对齐。</div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Fullscreen Modal Scaffold (Seam Lock #1 verification) -->
+  <div class="modal-container" id="modal-container">
+    <div class="modal-bg"></div>
+    <div class="modal rmd-fullscreen-modal" id="fullscreen-modal" role="dialog" aria-modal="true" style="--rmd-modal-target-w: 1384px;">
+      <button class="modal-close-button" aria-label="Duplicate native close">×</button>
+      <div class="rmd-modal-header">
+        <span>宽幅表格全屏检视</span>
+        <div>
+          <button type="button">复制 TSV</button>
+          <button type="button" aria-label="关闭全屏检视">×</button>
+        </div>
+      </div>
+      <div class="rmd-modal-body">
+        <p>Modal width uses outer min(94vw, max(720px, var(--rmd-modal-target-w, 94vw))) for mobile safety and 4K anti-overstretch.</p>
+      </div>
+    </div>
+  </div>
+</body>
+</html>

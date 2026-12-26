@@ -1,0 +1,256 @@
+/* Readable MD — Smart Tables & Prose (styles/styles.css)
+ * Unlayered & Chromium 85.0.4178.0 compatible (zero CDN, zero layers). */
+
+/* 1. Design Tokens (Light / Dark / E-Ink / Print) */
+:root,
+.theme-light {
+  --rmd-bg-primary: var(--background-primary, #ffffff);
+  --rmd-bg-secondary: var(--background-secondary, #f6f6f6);
+  --rmd-border-color: var(--background-modifier-border, #e0e0e0);
+  --rmd-text-normal: var(--text-normal, #222222);
+  --rmd-text-muted: var(--text-muted, #5c5c5c);
+  --rmd-text-faint: var(--text-faint, #888888);
+  --rmd-accent: var(--interactive-accent, #6b5ce7);
+  --rmd-focus-ring: 2px solid var(--interactive-accent, #6b5ce7);
+  --rmd-font-text: var(--font-text, -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Noto Sans CJK SC", "Microsoft YaHei", sans-serif);
+  --rmd-font-mono: var(--font-monospace, "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace);
+  --rmd-table-bg: var(--table-background, var(--background-primary, #ffffff));
+  --rmd-table-header-bg: var(--table-header-background, var(--background-secondary, #f5f6f8));
+  --rmd-table-header-hover: var(--table-header-background-hover, var(--background-modifier-hover, #eceff3));
+  --rmd-table-sticky-col-bg: var(--table-background, var(--background-primary, #fbfbfc));
+  --rmd-table-corner-bg: var(--table-header-background, var(--background-secondary, #eef0f4));
+  --rmd-table-row-alt-bg: var(--table-row-alt-background, rgba(0, 0, 0, 0.022));
+  --rmd-table-row-hover-bg: var(--table-row-background-hover, rgba(0, 0, 0, 0.032));
+  --rmd-table-border-color: var(--table-border-color, var(--background-modifier-border, #dcdee2));
+  --rmd-table-border-width: var(--table-border-width, 1px);
+  --rmd-table-header-border-w: var(--table-border-width, 1px);
+  --rmd-table-header-weight: var(--table-header-weight, 600);
+  --rmd-table-text-size: var(--table-text-size, 0.92em);
+  --rmd-table-line-height: var(--table-line-height, 1.55);
+  --rmd-overflow-shadow: rgba(15, 23, 42, 0.1);
+  --rmd-sticky-col-shadow: rgba(15, 23, 42, 0.08);
+  --rmd-pill-bg: rgba(255, 255, 255, 0.94);
+  --rmd-pill-border: var(--background-modifier-border, #d0d7de);
+  --rmd-pill-shadow: 0 2px 6px rgba(15, 23, 42, 0.08);
+  --rmd-transition-fast: 120ms ease;
+  --rmd-scrollbar-track: var(--scrollbar-bg, transparent);
+  --rmd-scrollbar-thumb: var(--scrollbar-thumb-bg, rgba(34, 34, 34, 0.18));
+  --rmd-scrollbar-thumb-hover: var(--scrollbar-active-thumb-bg, rgba(34, 34, 34, 0.36));
+  --rmd-scope-local-bg: #fef3c7;
+  --rmd-scope-local-fg: #92400e;
+  --rmd-scope-local-border: #f59e0b;
+  --rmd-scope-sync-bg: #e9f1fa;
+  --rmd-scope-sync-fg: #1f4f82;
+  --rmd-scope-sync-border: #9fc0e6;
+  --rmd-code-bg: var(--code-background, #f4f4f6);
+  --rmd-code-border: 1px solid transparent;
+  --rmd-pre-bg: var(--code-background, #f4f4f6);
+  --rmd-pre-border: 1px solid var(--background-modifier-border, #e0e0e0);
+}
+
+.theme-dark {
+  --rmd-bg-primary: var(--background-primary, #1e1e1e);
+  --rmd-bg-secondary: var(--background-secondary, #262626);
+  --rmd-border-color: var(--background-modifier-border, #363636);
+  --rmd-text-normal: var(--text-normal, #dadada);
+  --rmd-text-muted: var(--text-muted, #a3a3a3);
+  --rmd-text-faint: var(--text-faint, #777777);
+  --rmd-accent: var(--interactive-accent, #8b7cf6);
+  --rmd-focus-ring: 2px solid var(--interactive-accent, #8b7cf6);
+  --rmd-table-bg: var(--table-background, var(--background-primary, #1e1e1e));
+  --rmd-table-header-bg: var(--table-header-background, var(--background-secondary, #272727));
+  --rmd-table-header-hover: var(--table-header-background-hover, var(--background-modifier-hover, #303030));
+  --rmd-table-sticky-col-bg: var(--table-background, var(--background-primary, #232323));
+  --rmd-table-corner-bg: var(--table-header-background, var(--background-secondary, #2b2b2b));
+  --rmd-table-row-alt-bg: var(--table-row-alt-background, rgba(255, 255, 255, 0.022));
+  --rmd-table-row-hover-bg: var(--table-row-background-hover, rgba(255, 255, 255, 0.05));
+  --rmd-table-border-color: var(--table-border-color, var(--background-modifier-border, #383838));
+  --rmd-overflow-shadow: rgba(0, 0, 0, 0.42);
+  --rmd-sticky-col-shadow: rgba(0, 0, 0, 0.36);
+  --rmd-pill-bg: rgba(35, 35, 35, 0.94);
+  --rmd-pill-border: var(--background-modifier-border, #464646);
+  --rmd-pill-shadow: 0 2px 8px rgba(0, 0, 0, 0.45);
+  --rmd-scrollbar-thumb: var(--scrollbar-thumb-bg, rgba(218, 218, 218, 0.2));
+  --rmd-scrollbar-thumb-hover: var(--scrollbar-active-thumb-bg, rgba(218, 218, 218, 0.38));
+  --rmd-scope-local-bg: #3b2608;
+  --rmd-scope-local-fg: #fde68a;
+  --rmd-scope-local-border: #d97706;
+  --rmd-scope-sync-bg: #192940;
+  --rmd-scope-sync-fg: #8bc0fa;
+  --rmd-scope-sync-border: #355887;
+  --rmd-code-bg: var(--code-background, #282a30);
+  --rmd-pre-bg: var(--code-background, #282a30);
+  --rmd-pre-border: 1px solid var(--background-modifier-border, #363636);
+}
+
+/* 2. Smart Table Sizing (Phase 1) */
+table.rmd-sized {
+  display: table;
+  overflow: visible;
+  width: 100%;
+  font-variant-numeric: tabular-nums;
+  --table-column-min-width: 0;
+  --table-column-max-width: none;
+}
+
+/* 3. Breakout & 3-Branch Freeze (Phase 1) */
+/* Seam Lock #2 (L-002): outer Reading View host stays visible so hover pill never clips */
+.rmd-table-host {
+  position: relative;
+  overflow: visible !important;
+  margin-top: 16px;
+}
+
+/* Distinct CM6 Live Preview host marker (L-010): isolated from Reading View rules */
+.rmd-lp-table-host {
+  box-sizing: border-box;
+}
+
+/* 4. Hover Actions & Modals (Phase 2/3) */
+/* Seam Lock #1 (L-001): outer min(94vw, ...) prevents narrow overflow & 4K overstretch */
+.modal.rmd-fullscreen-modal {
+  width: min(94vw, max(720px, var(--rmd-modal-target-w, 94vw)));
+  max-width: 94vw;
+  height: 90vh;
+  max-height: 90vh;
+  box-sizing: border-box;
+  padding: 0;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+/* 5. Settings Tab (Phase 1/3) */
+
+/* 6. Prose Readability M1-M6 (Phase 2) */
+
+/* 7. E-Ink High-Contrast Profile (Phase 2) */
+body.rmd-eink-mode,
+body.theme-light.rmd-eink-mode,
+body.theme-dark.rmd-eink-mode {
+  --rmd-bg-primary: #ffffff !important;
+  --rmd-bg-secondary: #ffffff !important;
+  --rmd-border-color: #000000 !important;
+  --rmd-text-normal: #000000 !important;
+  --rmd-text-muted: #000000 !important;
+  --rmd-text-faint: #000000 !important;
+  --rmd-accent: #0d5bd9 !important;
+  --rmd-focus-ring: 3px solid #0d5bd9 !important;
+  --rmd-link-color: #0d5bd9;
+  --rmd-table-bg: #ffffff;
+  --rmd-table-header-bg: #d6e8ff !important;
+  --rmd-table-header-hover: #d6e8ff;
+  --rmd-table-sticky-col-bg: #ffffff;
+  --rmd-table-corner-bg: #d6e8ff;
+  --rmd-table-row-alt-bg: #ffffff;
+  --rmd-table-row-hover-bg: #ffffff;
+  --rmd-table-border-color: #000000 !important;
+  --rmd-table-border-width: 1.5px !important;
+  --rmd-table-header-border-w: 2px !important;
+  --rmd-table-header-weight: 800 !important;
+  --rmd-table-text-size: 0.9em;
+  --rmd-table-line-height: 1.62;
+  --rmd-overflow-shadow: none;
+  --rmd-sticky-col-shadow: none;
+  --rmd-pill-bg: #ffffff;
+  --rmd-pill-border: #000000;
+  --rmd-pill-shadow: none !important;
+  --rmd-transition-fast: 0ms !important;
+  --rmd-scrollbar-track: #ffffff;
+  --rmd-scrollbar-thumb: #000000;
+  --rmd-scrollbar-thumb-hover: #000000;
+  --rmd-scope-local-bg: #ffe5c2;
+  --rmd-scope-local-fg: #000000;
+  --rmd-scope-local-border: #c96a00;
+  --rmd-scope-sync-bg: #d6e8ff;
+  --rmd-scope-sync-fg: #000000;
+  --rmd-scope-sync-border: #0d5bd9;
+  --rmd-code-bg: #f2f2f2;
+  --rmd-code-border: 1px solid #bbbbbb;
+  --rmd-pre-bg: #f5f5f5;
+  --rmd-pre-border: 2px solid #000000;
+  /* BOOX Nova3 Color semantic pastel palette (notesync eink.css) */
+  --rmd-eink-info-bg: #d6e8ff;
+  --rmd-eink-info-fg: #000000;
+  --rmd-eink-info-border: #0d5bd9;
+  --rmd-eink-success-bg: #d4f3df;
+  --rmd-eink-success-fg: #000000;
+  --rmd-eink-success-border: #137a3a;
+  --rmd-eink-warning-bg: #ffe5c2;
+  --rmd-eink-warning-fg: #000000;
+  --rmd-eink-warning-border: #c96a00;
+  --rmd-eink-danger-bg: #fad8d8;
+  --rmd-eink-danger-fg: #000000;
+  --rmd-eink-danger-border: #c62828;
+  --rmd-eink-quote-bg: #ecdcf9;
+  --rmd-eink-quote-fg: #000000;
+  --rmd-eink-quote-border: #6a329f;
+}
+
+/* 8. Print / PDF Reset (Phase 1) */
+.print,
+body.rmd-eink-mode.print {
+  --rmd-bg-primary: #ffffff;
+  --rmd-bg-secondary: #f5f5f5;
+  --rmd-border-color: #333333;
+  --rmd-text-normal: #000000;
+  --rmd-text-muted: #333333;
+  --rmd-text-faint: #444444;
+  --rmd-accent: #000000;
+  --rmd-focus-ring: none;
+  --rmd-table-bg: #ffffff;
+  --rmd-table-header-bg: #efefef;
+  --rmd-table-header-hover: #efefef;
+  --rmd-table-sticky-col-bg: #ffffff;
+  --rmd-table-corner-bg: #efefef;
+  --rmd-table-row-alt-bg: transparent;
+  --rmd-table-row-hover-bg: transparent;
+  --rmd-table-border-color: #444444;
+  --rmd-table-border-width: 1px;
+  --rmd-table-header-border-w: 1.5px;
+  --rmd-table-header-weight: 700;
+  --rmd-table-text-size: 9.5pt;
+  --rmd-table-line-height: 1.45;
+  --rmd-overflow-shadow: none;
+  --rmd-sticky-col-shadow: none;
+  --rmd-pill-shadow: none;
+  --rmd-transition-fast: 0ms;
+  --rmd-scrollbar-track: transparent;
+  --rmd-scrollbar-thumb: transparent;
+  --rmd-scrollbar-thumb-hover: transparent;
+  --rmd-scope-local-bg: #ffffff;
+  --rmd-scope-local-fg: #000000;
+  --rmd-scope-local-border: #000000;
+  --rmd-scope-sync-bg: #ffffff;
+  --rmd-scope-sync-fg: #000000;
+  --rmd-scope-sync-border: #000000;
+  --rmd-code-bg: #f5f5f5;
+  --rmd-code-border: 1px solid #cccccc;
+  --rmd-pre-bg: #f5f5f5;
+  --rmd-pre-border: 1px solid #cccccc;
+}
+
+@media print {
+  :root, body, body.theme-light, body.theme-dark, body.rmd-eink-mode, .print {
+    --rmd-bg-primary: #ffffff !important; --rmd-bg-secondary: #f5f5f5 !important;
+    --rmd-border-color: #333333 !important; --rmd-text-normal: #000000 !important;
+    --rmd-text-muted: #333333 !important; --rmd-text-faint: #444444 !important;
+    --rmd-accent: #000000 !important; --rmd-focus-ring: none !important;
+    --rmd-table-bg: #ffffff !important; --rmd-table-header-bg: #efefef !important;
+    --rmd-table-header-hover: #efefef !important; --rmd-table-sticky-col-bg: #ffffff !important;
+    --rmd-table-corner-bg: #efefef !important; --rmd-table-row-alt-bg: transparent !important;
+    --rmd-table-row-hover-bg: transparent !important; --rmd-table-border-color: #444444 !important;
+    --rmd-table-border-width: 1px !important; --rmd-table-header-border-w: 1.5px !important;
+    --rmd-table-header-weight: 700 !important; --rmd-table-text-size: 9.5pt !important;
+    --rmd-table-line-height: 1.45 !important; --rmd-overflow-shadow: none !important;
+    --rmd-sticky-col-shadow: none !important; --rmd-pill-shadow: none !important;
+    --rmd-transition-fast: 0ms !important; --rmd-scrollbar-track: transparent !important;
+    --rmd-scrollbar-thumb: transparent !important; --rmd-scrollbar-thumb-hover: transparent !important;
+    --rmd-scope-local-bg: #ffffff !important; --rmd-scope-local-fg: #000000 !important;
+    --rmd-scope-local-border: #000000 !important; --rmd-scope-sync-bg: #ffffff !important;
+    --rmd-scope-sync-fg: #000000 !important; --rmd-scope-sync-border: #000000 !important;
+    --rmd-code-bg: #f5f5f5 !important; --rmd-code-border: 1px solid #cccccc !important;
+    --rmd-pre-bg: #f5f5f5 !important; --rmd-pre-border: 1px solid #cccccc !important;
+  }
+}
