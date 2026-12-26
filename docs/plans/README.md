@@ -1,0 +1,147 @@
+# Obsidian Readable MD — Master Implementation Plan Index & 100% Requirement Traceability Matrix
+
+> **Index Path**: `docs/plans/README.md`  
+> **Project**: `obsidian-readable-md` (`readable-md` — **Readable MD — Smart Tables & Prose**)  
+> **Canonical Specs**: [01_obsidian_readable_md_architecture_and_design.md](../01_obsidian_readable_md_architecture_and_design.md) · [02_upstream_research_and_contracts.md](../02_upstream_research_and_contracts.md) · [DESIGN.md](../DESIGN.md) · [DECISIONS_AND_LESSONS.md](../DECISIONS_AND_LESSONS.md)  
+> **3-Tier Agent Context**: [AGENTS.md](../../AGENTS.md) · [.agents/rules/runtime-compat-and-redlines.md](../../.agents/rules/runtime-compat-and-redlines.md) · [.agents/rules/obsidian-dom-and-ui-charter.md](../../.agents/rules/obsidian-dom-and-ui-charter.md)
+
+---
+
+## 1. Four-Phase Delivery DAG & Intra-Phase Parallel Lanes
+
+Phases execute **strictly serially** (`Phase 0 -> Phase 1 -> Phase 2 -> Phase 3`), with an atomic `@architect` gate + `@ops-scribe` `git commit` between phases. **Inside each phase**, MISSION II workers fan out across three strictly non-overlapping lanes (**Core/Engine ["Backend"]** vs **Pipelines/UI-CSS ["Frontend"]** vs **QA/Visual**):
+
+```mermaid
+flowchart TD
+    subgraph P0["Phase 0: Foundation & Compat Ratchet (phase-0-foundation.md)"]
+        P0A["Wave 0A (core-engineer): Toolchain + src/types.ts + src/constants.ts (FROZEN)"]
+        P0B1["0B-1 core-engineer: storage + main.ts + install-to-vault.sh"]
+        P0B2["0B-2 ui-engineer: styles/styles.css (Tokens + Seam #1/#2 anchors)"]
+        P0B3["0B-3 qa-visual: compat-ratchet + device-storage + Playwright 9-VP harness"]
+        P0A --> P0B1 & P0B2 & P0B3
+    end
+
+    subgraph P1["Phase 1: Core Smart Tables T1-T5 (phase-1-core-tables.md)"]
+        P1A1["1A/1B core-engineer: sizer + breakout-math + breakout + freeze-scroll + unit tests"]
+        P1A2["1A/1B ui-engineer: reading/live-preview pipelines + settings shell + CSS Sec 2/3/5/8"]
+        P1C["1C qa-visual: live-preview-safety + QC-01..06, QC-11..13 (4K breakout/split)"]
+        P1A1 & P1A2 --> P1C
+    end
+
+    subgraph P2["Phase 2: Global Prose M1-M4/M6 & E-Ink (phase-2-readability-eink.md)"]
+        P2A1["2A core-engineer: readability-flags + wide-media + eink/wide-media tests"]
+        P2A2["2A/2B ui-engineer: diagram-zoom-modal + CSS Sec 4/6/7 + settings/commands"]
+        P2C["2C qa-visual: QC-09 E-Ink + Mermaid breakout/modal + clipboard 0-space"]
+        P2A1 & P2A2 --> P2C
+    end
+
+    subgraph P3["Phase 3: Micro-Interactions T6/M5 & Release Polish (phase-3-micro-interactions.md)"]
+        P3A1["3A core-engineer: micro-actions (sort/TSV) + properties-compact + tests"]
+        P3A2["3A/3B ui-engineer: fullscreen-modal + T6 hover pill + full 3+18 settings + README"]
+        P3C["3C qa-visual: Full 9-VP + QC-01..13 Release Gate + Final <35KB Ratchet"]
+        P3A1 & P3A2 --> P3C
+    end
+
+    P0B1 & P0B2 & P0B3 -->|"Gate 0 Commit\n(src/types.ts + compat ratchet + harness)"| P1
+    P1C -->|"Gate 1 Commit\n(extractCellVisibleText + BreakoutLayoutManager)"| P2
+    P2C -->|"Gate 2 Commit\n(E-Ink isolation + ReadabilityFlags)"| P3
+```
+
+### MISSION II Swarm Coordination & File-Lock Rules
+1. **Exclusive File Ownership**: Workers MUST strictly honor the Phase-specific Exclusive File Ownership Lock Table inside `phase-0`–`phase-3`. Two workers NEVER edit the same file concurrently.
+2. **Interface Freeze Discipline**: `src/types.ts` and `src/constants.ts` freeze in Wave 0A. Any later contract extension requires an explicit `@architect` approval post on the board before modifying `src/types.ts`.
+3. **Peer-to-Peer Board Handoffs**:
+   - `core-engineer` -> `@ui-engineer` once phase core primitives & unit tests pass.
+   - `ui-engineer` -> `@qa-visual` once pipelines/CSS/UI build cleanly (`npm run typecheck && npm run build`).
+   - `qa-visual` -> `@architect` once all unit tests, `compat-ratchet.test.ts`, and dense zoomed Playwright crops pass with zero visual defects.
+   - `@architect` -> `@ops-scribe` upon phase sign-off -> `@ops-scribe` updates the phase Execution Record Ledger, `docs/DECISIONS_AND_LESSONS.md`, and this Status Ledger, then performs the single atomic `git commit` (and `git push` at milestone boundaries).
+
+---
+
+## 2. Phase Implementation Plans Directory
+
+| Phase | Plan Document | Primary Scope | Key Cross-Phase Outputs Frozen |
+| :---: | :--- | :--- | :--- |
+| **Phase 0** | [phase-0-foundation.md](./phase-0-foundation.md) | ES2018 toolchain, `obsidian@1.16.0` + `minAppVersion: "1.5.0"`, `src/types.ts`, `src/constants.ts`, `DeviceStorageAdapter`, `compat-ratchet.test.ts`, `install-to-vault.sh`, base CSS tokens, 9-VP Playwright harness | `src/types.ts`, `DeviceStorageAdapter`, 7-check `compat-ratchet.test.ts`, `tests/visual/` harness |
+| **Phase 1** | [phase-1-core-tables.md](./phase-1-core-tables.md) | `T1`–`T5` CJK `P85` sizer, 4K integer-pixel symmetrical breakout, 3-branch freeze & T5 shadows, Reading View 2-layer host + CM6 Live Preview lossless pipeline, Settings shell (`无上限` toggle), `@media print` & `.print` | `extractCellVisibleText()`, `getTableSizingResult()`, `BreakoutLayoutManager.registerTarget()`, `resolveFreezeViewportDecision()` |
+| **Phase 2** | [phase-2-readability-eink.md](./phase-2-readability-eink.md) | `M1` Mermaid/SVG & wide code breakout + click-to-zoom modal, `M2` `@supports` CJK autospace/wrap, `M3` heading rhythm, `M4` full `notesync` E-Ink profile + `detectEinkDevice()` + commands, `M6` dual thin scrollbars | `ReadabilityFlagsManager`, `detectEinkDevice()`, `DiagramZoomModal`, E-Ink isolation proof |
+| **Phase 3** | [phase-3-micro-interactions.md](./phase-3-micro-interactions.md) | `T6` pure-memory tri-state sort, clean TSV copy, Reading-View top-right `[⤢ \| TSV]` hover pill, Seam Lock #1 fullscreen 2D modal; `M5` Properties compacting; complete 3+18 Settings Tab; `QC-01`–`QC-13` full audit; `README.md` | Release-ready `< 35 KB` bundle (`manifest.json` + `main.js` + `styles.css`), 100% `QC-01`–`QC-13` sign-off |
+
+---
+
+## 3. 100% Requirement Traceability Matrix
+
+Every feature, redline, anti-feature, config key, `cssclass`, ADR, and Gate-0 Seam Lock maps end-to-end below:
+
+### 3.1 Table Features (`T1`–`T6`) & Global Prose Features (`M1`–`M6`)
+
+| Req ID | Requirement Summary (`docs/01`) | Phase | Source File(s) | Automated Test(s) | Visual Check (`QC`) |
+| :---: | :--- | :---: | :--- | :--- | :---: |
+| **`T1`** | CJK `1.85x` + Hangul, KaTeX `.katex-mathml` skip, `img`/`svg` width/8.2, `P85` 60-row 4-tier matrix, `18`-unit header wrap, `>=22` code lift, span fallback, 1-col `<=360px` cap | Phase 1 | `src/table/sizer.ts`, `src/table/reading-pipeline.ts`, `src/table/live-preview-pipeline.ts`, `styles/styles.css` | `tests/sizer.test.ts`, `tests/live-preview-safety.test.ts` | `QC-03`, `QC-04`, `QC-12`, `VP-MOBILE` |
+| **`T2`** | 3-zone symmetrical breakout, 4K integer `deltaPx = Math.floor(...)`, `.cm-gutters` `R+16px`, `28px` gutter, `960–3200 + 0` cap, nested/print/cssclasses isolation | Phase 1 | `src/table/breakout-math.ts`, `src/table/breakout.ts`, `styles/styles.css` | `tests/breakout.test.ts` | `QC-02`, `QC-05`, `QC-11`, `QC-13` |
+| **`T3`** | 3-branch sticky header & 2D freeze (`.rmd-scroll-none`/`-x`/`-2d`), `75vh` Reading-View-only, `<=220px` sticky col 1, `border-collapse: separate` | Phase 1 | `src/table/breakout-math.ts`, `src/table/freeze-scroll.ts`, `styles/styles.css` | `tests/freeze-scroll.test.ts` | `QC-01`, `QC-08` |
+| **`T4`** | Full-table `tabular-nums` + single-decimal numeric/currency/unit auto right-align (no semver/IPv4/ISO-date false positives; respects explicit `:---:`) | Phase 1 | `src/table/sizer.ts`, `styles/styles.css` | `tests/sizer.test.ts` | `QC-12` |
+| **`T5`** | Dynamic `12px` left/right overflow fade shadows on non-scrolling `.rmd-table-host`, desktop fine-pointer row hover, 6+ row `2.5%` zebra | Phase 1 | `src/table/freeze-scroll.ts`, `styles/styles.css` | `tests/freeze-scroll.test.ts` | `QC-06`, `QC-09` (E-Ink off), `QC-11` (Print off) |
+| **`T6`** | Reading View pure-memory tri-state sort, clean TSV copy (`\|` unescape, no `.katex-mathml`/`.rmd-sort-icon`), top-right `[⤢ \| TSV]` hover pill, fullscreen 2D modal | Phase 3 | `src/table/micro-actions.ts`, `src/table/fullscreen-modal.ts`, `src/table/reading-pipeline.ts`, `styles/styles.css` | `tests/table-sort-tsv.test.ts` | `QC-07`, `QC-08`, `QC-13` |
+| **`M1`** | Top-level `.mermaid svg` & optional wide `<pre>` symmetrical breakout (reusing `BreakoutLayoutManager`) + Reading View click-SVG pan/zoom modal | Phase 2 | `src/prose/wide-media.ts`, `src/prose/diagram-zoom-modal.ts`, `styles/styles.css` | `tests/wide-media.test.ts` | Phase 2 Playwright Mermaid 4K/desktop & zoom modal |
+| **`M2`** | Zero-mutation `@supports (text-autospace: normal)` + `@supports (text-wrap: pretty/balance)` | Phase 2 | `src/prose/readability-flags.ts`, `styles/styles.css` | `tests/compat-ratchet.test.ts`, `tests/eink-isolation.test.ts` | Phase 2 Playwright clipboard 0-injected-space check |
+| **`M3`** | `notesync` heading proximity rhythm (`1.7em`/`0.55em`, `1px` `h1`/`h2` rule, `scroll-margin-top: 24px`) | Phase 2 | `src/prose/readability-flags.ts`, `styles/styles.css` | `tests/eink-isolation.test.ts` | Phase 2 Playwright heading rhythm check |
+| **`M4`** | Complete `notesync` E-Ink high-contrast profile (`#FFFFFF`/`#000000`/`#D6E8FF`, `2px`/`1.5px` borders, BOOX pastel Callouts, zero motion) + `localStorage` isolation + commands | Phase 2 | `src/prose/readability-flags.ts`, `src/storage/device-storage.ts`, `src/main.ts`, `styles/styles.css` | `tests/eink-isolation.test.ts`, `tests/device-storage.test.ts` | `QC-09`, `QC-10` |
+| **`M5`** | Reading View `.metadata-container` progressive compact/collapse when count `> compactPropertiesThreshold` (respects manual user toggle) | Phase 3 | `src/prose/properties-compact.ts`, `src/main.ts` | `tests/properties-compact.test.ts` | Phase 3 Playwright Reading View Properties check |
+| **`M6`** | Theme-matched thin scrollbars: `@supports (scrollbar-width: thin)` + Chr-85 `@supports not (scrollbar-color: auto)` `6px` rounded `::-webkit-scrollbar` | Phase 2 | `src/prose/readability-flags.ts`, `styles/styles.css` | `tests/compat-ratchet.test.ts` | `QC-08`, Phase 2 Light/Dark scrollbar check |
+
+### 3.2 Five Core Redlines, Anti-Features, `cssclasses`, Print & Bundle Ceiling
+
+| Category / ID | Contract Specification | Phase | Enforcing File(s) | Verification Gate |
+| :--- | :--- | :---: | :--- | :--- |
+| **Redline R1** | 100% pure view-layer rendering; zero `.md` source mutation | 0–3 | All `src/**` (zero `vault.modify`/`editor.replaceRange`) | `tests/table-sort-tsv.test.ts` (`.md` SHA-256 hash), `tests/properties-compact.test.ts`, Phase 2 clipboard test |
+| **Redline R2** | Dual-modal width (narrow tables stay in `--file-line-width`; wide tables/Mermaid break out symmetrically; zero `100vw`/`container-type`) | 0–2 | `src/table/breakout-math.ts`, `src/table/breakout.ts`, `styles/styles.css` | `tests/breakout.test.ts`, `tests/compat-ratchet.test.ts`, `QC-05`, `QC-13` |
+| **Redline R3** | Lossless CM6 Live Preview (zero `<colgroup>`, zero DOM wrap, `:focus-within` freeze, `.cm-table-widget` breakout lockstep, zero `75vh` clamp) | 1 | `src/table/live-preview-pipeline.ts`, `src/table/breakout-math.ts`, `styles/styles.css` | `tests/live-preview-safety.test.ts`, `tests/freeze-scroll.test.ts`, `QC-02` |
+| **Redline R4** | Subtraction over addition (zero persistent toolbars, zero `X rows × Y cols` badges, zero box-in-box cards, single modal `×`, plain Chinese Settings labels) | 1–3 | `src/table/reading-pipeline.ts`, `src/table/fullscreen-modal.ts`, `src/settings.ts`, `styles/styles.css` | `QC-07`, `QC-08`, `QC-10` |
+| **Redline R5** | Dual-layer Syncthing storage (`data.json` vs `DeviceStorageAdapter`) + ES2018 / Chr-85 floor + zero runtime deps | 0–3 | `src/storage/*`, `esbuild.config.mjs`, `package.json`, `manifest.json` | `tests/compat-ratchet.test.ts`, `tests/device-storage.test.ts`, `tests/eink-isolation.test.ts`, `QC-10` |
+| **Anti-Features** | No Markdown formatter, no spreadsheet editor, no persistent stat/banner chrome, no external CDN/React/Vue | 0–3 | `package.json` (`dependencies: {}`), `src/**`, `styles/styles.css` | `tests/compat-ratchet.test.ts` (0 runtime deps), `QC-07`, `QC-08` |
+| **`cssclasses`** | `rmd-no-breakout`, `rmd-table-full`, `rmd-table-nowrap` | 1 | `src/table/breakout.ts`, `src/table/breakout-math.ts`, `styles/styles.css` | `tests/breakout.test.ts`, `QC-11` |
+| **Print / PDF** | Dual `@media print` & `.print` reset (`100%` width, `margin-left: 0`, `position: static`, `table-header-group`, hide shadows/pills) + post-processor full-doc idempotency | 0–3 | `src/table/reading-pipeline.ts`, `src/prose/wide-media.ts`, `styles/styles.css` | `tests/breakout.test.ts`, `VP-PRINT` (`QC-11`) |
+| **Bundle `< 35 KB`** | `manifest.json + main.js + styles.css < 35,840` bytes | 0–3 | `esbuild.config.mjs`, `styles/styles.css` | `npm run build` + `tests/compat-ratchet.test.ts` (Check 7) |
+
+### 3.3 Configuration Schema Traceability (18 Synced `data.json` Keys + `version` & 3 Local `localStorage` Keys)
+
+| Storage Layer | Key(s) | Phase Implemented (Schema -> Engine -> Settings UI) | Automated & Visual Tests |
+| :--- | :--- | :--- | :--- |
+| **`data.json` (18 + `version`)** | `version` (`1`), `enableSmartTableSizing`, `enableNumericAutoAlign`, `enableWideTableBreakout`, `maxBreakoutWidthPx` (`960–3200` + `0`), `paneEdgeGutterPx` (`12–64`), `stickyHeaderMode` (`"off"\|"smart"\|"always"`), `tallMatrixRowThreshold` (`10–40`), `stickyFirstColumnOnOverflow`, `enableOverflowShadows`, `includeDataviewTables` | Schema: Phase 0 (`src/constants.ts`, `settings-schema.ts`) -> Engine & UI: Phase 1 (`sizer.ts`, `breakout-math.ts`, `freeze-scroll.ts`, `reading-pipeline.ts`, `settings.ts`) | `tests/device-storage.test.ts`, `tests/sizer.test.ts`, `tests/breakout.test.ts`, `tests/freeze-scroll.test.ts`, `QC-01`–`QC-06`, `QC-10`–`QC-13` |
+| **`data.json` (cont.)** | `enableWideMermaidBreakout`, `enableWideCodeBreakout`, `enableCjkAutospaceAndWrap`, `enableHeadingRhythm`, `enableThinScrollbars` | Schema: Phase 0 -> Engine & UI: Phase 2 (`wide-media.ts`, `readability-flags.ts`, `settings.ts`, `styles.css`) | `tests/wide-media.test.ts`, `tests/eink-isolation.test.ts`, `QC-09`, `QC-10` |
+| **`data.json` (cont.)** | `enableReadingViewSort`, `enableTableFullscreenModal`, `compactPropertiesThreshold` (`0` or `3–12`) | Schema: Phase 0 -> Engine & UI: Phase 3 (`micro-actions.ts`, `fullscreen-modal.ts`, `properties-compact.ts`, `settings.ts`) | `tests/table-sort-tsv.test.ts`, `tests/properties-compact.test.ts`, `QC-07`, `QC-08`, `QC-10` |
+| **`localStorage` (3 keys)** | `einkHighContrastMode` (`"auto"\|"on"\|"off"`), `deviceBreakoutOverride` (`"inherit"\|"force-off"\|"force-on"`), `deviceMaxBreakoutWidthPx` (`null` \| `0` \| `960–3200`) | Schema & Adapter: Phase 0 (`device-storage.ts`, `settings-schema.ts`) -> Breakout override UI: Phase 1 -> E-Ink mode & Command UI: Phase 2 -> Full Settings polish & reset: Phase 3 | `tests/device-storage.test.ts`, `tests/eink-isolation.test.ts`, `QC-09`, `QC-10`, `QC-13` |
+
+### 3.4 Architectural Decisions (`D-001`–`D-007`), Gate-0 Seam Locks (`#18` 1–6) & Cross-Phase Nuances
+
+| Ref | Decision / Seam Lock / Nuance | Phase(s) | Exact Enforcement Location | Verification Gate |
+| :--- | :--- | :---: | :--- | :--- |
+| **`D-001`** | Public GitHub `origin` (`springtian1982/obsidian-readable-md`) & exclusive `ops-scribe` git ownership | 0–3 | `AGENTS.md`, `docs/DECISIONS_AND_LESSONS.md` | Atomic phase commits by `@ops-scribe` |
+| **`D-002`** | Continuous MISSION I -> MISSION II progression gated by `Carbon High` Architecture Gate + push | 0–3 | `docs/plans/README.md` §4 | `@architect` Gate approvals + `git push` |
+| **`D-003`** | Strictly ordered 4-phase vertical split (`Phase 0 -> Phase 1 -> Phase 2 -> Phase 3`) | 0–3 | `docs/plans/phase-{0,1,2,3}-*.md` | Per-phase Verification Gates + Ledger |
+| **`D-004`** | Targeted Stitch UI baselines + High-Fidelity Obsidian DOM Playwright visual gate + parameterized `scripts/install-to-vault.sh` | 0–3 | `docs/DESIGN.md`, `tests/visual/**`, `scripts/install-to-vault.sh` | `npm run test:visual` (`QC-01`–`QC-13`) + installer SHA-256 check |
+| **`D-005`** | Pure client-side two-layer split ("Backend/Core" zero-`obsidian` pure TS vs "Frontend/UI-UX" DOM/CSS/modals) | 0–3 | `AGENTS.md` §2, `src/{storage,table,prose}/**` | Fast Vitest pure-core suites + Playwright DOM suites |
+| **`D-006`** | `Obsidian v1.16.x` primary (`obsidian@1.16.0`) + `minAppVersion: "1.5.0"` / Chr 85 floor, `DeviceStorageAdapter`, `DeferredView` `instanceof MarkdownView`, `.bases-view` skip | 0–3 | `package.json`, `manifest.json`, `src/storage/device-storage.ts`, `src/main.ts`, `src/table/*`, `styles/styles.css` | `tests/compat-ratchet.test.ts`, `tests/device-storage.test.ts`, `QC-10` |
+| **`D-007`** | 4K ergonomics: `960–3200 + 0` cap, integer `deltaPx = Math.floor(...)`, 4K modal anti-overstretch, `VP-4K-SINGLE` & `VP-4K-SPLIT` | 0–3 | `src/table/breakout-math.ts`, `src/table/fullscreen-modal.ts`, `src/settings.ts`, `tests/visual/viewports.ts` | `tests/breakout.test.ts`, `QC-13` |
+| **Seam Lock #1 (`L-001`)** | Outer-`min` modal width `width: min(94vw, max(720px, var(--rmd-modal-target-w, 94vw)))` (prevents `clamp(960px,...)` `390px`/`768px` overflow!) | 0, 2, 3 | `styles/styles.css`, `src/table/fullscreen-modal.ts`, `src/prose/diagram-zoom-modal.ts` | Phase 0 `390px` smoke + Phase 3 `QC-08` & `QC-13` (`390/768/3840px`) |
+| **Seam Lock #2 (`L-002`)** | Reading View stateless 2-layer host `div.el-table.rmd-table-host > div.rmd-table-scroll > table.rmd-sized` + `overflow: visible !important; margin-top: 16px` | 0, 1, 3 | `src/table/reading-pipeline.ts`, `src/table/freeze-scroll.ts`, `styles/styles.css` | `tests/freeze-scroll.test.ts`, `QC-01`, `QC-07` |
+| **Seam Lock #3 (`L-003`)** | Deterministic `stickyHeaderMode` 3×3 truth table + zero `75vh` clamp in CM6 Live Preview | 1 | `src/table/breakout-math.ts`, `src/table/freeze-scroll.ts`, `styles/styles.css` | `tests/freeze-scroll.test.ts`, `tests/live-preview-safety.test.ts`, `QC-01`, `QC-02` |
+| **Seam Lock #4 (`L-004`)** | Settings `maxBreakoutWidthPx` `960–3200` slider paired with explicit `无上限` (`0`) toggle/button; `deviceMaxBreakoutWidthPx` supports `null`/`0`/`960–3200` | 1, 3 | `src/settings.ts`, `src/storage/settings-schema.ts` | `tests/device-storage.test.ts`, `QC-10` |
+| **Seam Lock #5 (`L-005`)** | Deterministic `detectEinkDevice()` (explicit E-Ink vendor UA regex OR `matchMedia("(monochrome)")`; never `prefers-reduced-motion` alone) | 2 | `src/constants.ts`, `src/prose/readability-flags.ts` | `tests/eink-isolation.test.ts`, `QC-09` |
+| **Seam Lock #6 (`L-006`)** | Phase 0 `compat-ratchet.test.ts` (`acorn` ES2018 parse, ES2020+ API banlist, storage isolation scan, Chr-85 CSS banlist, 0 runtime deps, `< 35,840` bytes) | 0–3 | `tests/compat-ratchet.test.ts`, `esbuild.config.mjs` | Runs in `npm test` on EVERY phase! |
+| **Nuances A–E** | A: `deviceMax !== null` preserves `0`; B: `16px` top headroom for `-13px` pill; C: shared `extractCellVisibleText()` skips `.katex-mathml`/`.rmd-sort-icon`; D: `.rmd-lp-table-host` isolates LP CSS; E: TSV unescapes `\|` & collapses `\t`/`\n` | 0–3 | `settings-schema.ts`, `sizer.ts`, `live-preview-pipeline.ts`, `micro-actions.ts`, `styles.css` | `device-storage`, `sizer`, `live-preview-safety`, `table-sort-tsv`, `QC-02`, `QC-07` |
+
+---
+
+## 4. Live Phase Status Ledger
+
+> Updated atomically by `@ops-scribe` at every MISSION I & MISSION II gate transition.
+
+| Phase | MISSION I Plan Status | MISSION I Gate Verdict | MISSION II Impl Status | Unit / Ratchet Gate | Playwright Visual Gate (`QC`) | Architecture Gate Verdict | Atomic Commit SHA |
+| :---: | :--- | :---: | :--- | :---: | :---: | :---: | :---: |
+| **Governance & Context** | `AGENTS.md` + `.agents/rules/*` + `docs/plans/README.md` authored | `APPROVED — Gate #24` | — | — | — | `APPROVED — Gate #24` | *(MISSION I final commit)* |
+| **Phase 0 — Foundation** | [phase-0-foundation.md](./phase-0-foundation.md) authored | `APPROVED — Gate #24` | `NOT STARTED` | `compat-ratchet` + `device-storage` | 9-VP Smoke + `390px` Modal | *(pending)* | *(pending)* |
+| **Phase 1 — Core Tables** | [phase-1-core-tables.md](./phase-1-core-tables.md) authored | `APPROVED — Gate #24` | `NOT STARTED` | `sizer`, `breakout`, `freeze-scroll`, `live-preview-safety` | `QC-01`–`QC-06`, `QC-11`, `QC-12`, `QC-13` (4K Breakout/Split) | *(pending)* | *(pending)* |
+| **Phase 2 — Readability & E-Ink** | [phase-2-readability-eink.md](./phase-2-readability-eink.md) authored | `APPROVED — Gate #24` | `NOT STARTED` | `wide-media`, `eink-isolation` | `QC-09`, Mermaid 4K/Modal, Clipboard 0-space | *(pending)* | *(pending)* |
+| **Phase 3 — Micro-Actions & Polish** | [phase-3-micro-interactions.md](./phase-3-micro-interactions.md) authored | `APPROVED — Gate #24` | `NOT STARTED` | `table-sort-tsv`, `properties-compact` + full 10-suite regression | Full 9-VP + `QC-01`–`QC-13` (`QC-07`, `QC-08`, `QC-10`, `QC-13` Modal) | *(pending)* | *(pending)* |

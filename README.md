@@ -11,4 +11,9 @@
 
 | 文档 | 说明 |
 | :--- | :--- |
+| [AGENTS.md](./AGENTS.md) | **工程宪章与 3 层上下文入口**：可执行命令矩阵、Backend/Frontend 模块所有权、五条核心红线与双层存储规范（配合 `.agents/rules/`） |
 | [docs/01_obsidian_readable_md_architecture_and_design.md](./docs/01_obsidian_readable_md_architecture_and_design.md) | **完整架构与设计方案**：CJK `P85` 列宽引擎、宽表对称破栏几何模型、Reading View / Live Preview 无损适配方案、阅读性增强全景特性矩阵（P0/P1/P2）与分阶段实施路线图 |
+| [docs/02_upstream_research_and_contracts.md](./docs/02_upstream_research_and_contracts.md) | **上游契约与运行时真相**：`notesync` 核心算法对照、Obsidian `v1.16.x` 主力基线与 `1.5.0+` / Chromium 85 兼容契约、预检风险矩阵与 `src/types.ts` 模块接缝 |
+| [docs/DESIGN.md](./docs/DESIGN.md) | **UI/UX 与视觉契约**：Stitch 视觉基线、Light/Dark/E-Ink/Print 令牌矩阵、z-index 层级、4K 模态框防过度拉伸、9 视口与 `QC-01`–`QC-13` 高密区 Playwright 检验标准 |
+| [docs/plans/README.md](./docs/plans/README.md) | **4 阶段实施总控与 100% 需求追溯矩阵**：Phase 0–3 DAG、并行文件锁规则与实时状态台账 |
+| [docs/DECISIONS_AND_LESSONS.md](./docs/DECISIONS_AND_LESSONS.md) | **架构决策记录（ADR `D-001+`）与经验避坑台账（`L-001+`）**：全程可追溯的工程决策与门禁拦截记录 |
