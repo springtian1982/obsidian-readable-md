@@ -5,18 +5,24 @@ import {
   HARD_EXCLUDED_TABLE_SELECTOR,
   NESTED_BREAKOUT_BLOCKLIST_SELECTOR,
 } from "../constants";
-import type { EffectiveConfig, TableSizingResult } from "../types";
+import type { EffectiveConfig, TableSizingResult, TableSortState } from "../types";
 import type { BreakoutLayoutManager } from "./breakout";
 import {
   applyFreezeAndScrollState,
   attachOverflowShadowListener,
   updateOverflowShadows,
 } from "./freeze-scroll";
+import {
+  copyTextToClipboard,
+  cycleTableSort,
+  serializeTableToTsv,
+} from "./micro-actions";
 import { analyzeTable } from "./sizer";
 
 const COLGROUP_ATTR = "data-rmd-colgroup";
 const PROCESSED_ATTR = "data-rmd-processed";
 const STRIPED_ROW_THRESHOLD = 6;
+const COPY_RESET_MS = 1500;
 const CELL_CLASSES = [
   "rmd-wrap-th",
   "rmd-col-compact",
@@ -26,12 +32,18 @@ const CELL_CLASSES = [
 
 const tableSizingCache = new WeakMap<HTMLTableElement, TableSizingResult>();
 
-/** Exported for Phase 3 FullscreenTableModal to read totalIdealPx directly. */
+/** Exported for FullscreenTableModal to read totalIdealPx directly. */
 export function getTableSizingResult(
   table: HTMLTableElement
 ): TableSizingResult | undefined {
   return tableSizingCache.get(table);
 }
+
+export type OpenFullscreenHandler = (
+  table: HTMLTableElement,
+  title: string,
+  activeSortState: TableSortState | null
+) => void;
 
 interface TableRegistration {
   hostEl: HTMLElement;
@@ -39,6 +51,10 @@ interface TableRegistration {
   tableEl: HTMLTableElement;
   paneEl: HTMLElement | null;
   disposeShadow: (() => void) | null;
+  disposeSort: Array<() => void>;
+  pillEl: HTMLElement | null;
+  disposePill: Array<() => void>;
+  copyTimer: ReturnType<typeof setTimeout> | null;
   deferredRafId: number | null;
   isNested: boolean;
   skipBreakout: boolean;
@@ -57,6 +73,27 @@ function cancelRaf(id: number): void {
     return;
   }
   clearTimeout(id as unknown as ReturnType<typeof setTimeout>);
+}
+
+function resolveTableTitle(hostEl: HTMLElement): string {
+  let cursor: HTMLElement | null = hostEl;
+  for (let depth = 0; depth < 3 && cursor; depth++) {
+    let sibling = cursor.previousElementSibling;
+    while (sibling) {
+      if (/^H[1-4]$/i.test(sibling.tagName)) {
+        const text = (sibling.textContent || "").trim();
+        if (text) return text;
+      }
+      const nested = sibling.querySelectorAll("h1, h2, h3, h4");
+      if (nested.length > 0) {
+        const text = (nested[nested.length - 1].textContent || "").trim();
+        if (text) return text;
+      }
+      sibling = sibling.previousElementSibling;
+    }
+    cursor = cursor.parentElement;
+  }
+  return "表格全屏检视";
 }
 
 function clearCellClasses(table: HTMLTableElement): void {
@@ -106,8 +143,7 @@ function getHeaderAndBodyRows(
     return { headerRow: null, bodyRows: [] };
   }
   const bodyRows: HTMLTableRowElement[] = [];
-  const startIdx = hasHeader ? 1 : 0;
-  for (let r = startIdx; r < allRows.length; r++) {
+  for (let r = hasHeader ? 1 : 0; r < allRows.length; r++) {
     bodyRows.push(allRows[r]);
   }
   return { headerRow: hasHeader ? allRows[0] : null, bodyRows };
@@ -184,9 +220,7 @@ function applySizingToTable(
       const floor = result.spannedHeaderFloors[i];
       const th = ths[i] as HTMLElement;
       th.style.minWidth = `${floor.minPx}px`;
-      if (floor.wrapHeader) {
-        th.classList.add("rmd-wrap-th");
-      }
+      if (floor.wrapHeader) th.classList.add("rmd-wrap-th");
     }
     return;
   }
@@ -226,15 +260,19 @@ function applySizingToTable(
 export class ReadingTablePipeline {
   private readonly breakoutManager: BreakoutLayoutManager;
   private readonly getConfig: () => EffectiveConfig;
+  private readonly onOpenFullscreen?: OpenFullscreenHandler;
   private readonly registrations = new Map<HTMLTableElement, TableRegistration>();
+  private readonly sortStates = new WeakMap<HTMLTableElement, TableSortState>();
   private readonly dataviewObservers = new Set<MutationObserver>();
 
   constructor(
     breakoutManager: BreakoutLayoutManager,
-    getConfig: () => EffectiveConfig
+    getConfig: () => EffectiveConfig,
+    onOpenFullscreen?: OpenFullscreenHandler
   ) {
     this.breakoutManager = breakoutManager;
     this.getConfig = getConfig;
+    this.onOpenFullscreen = onOpenFullscreen;
   }
 
   processContainer(
@@ -268,7 +306,10 @@ export class ReadingTablePipeline {
         this.teardownTable(table);
         continue;
       }
-      if (!config.settings.enableSmartTableSizing || (isDataviewTable(table) && !config.settings.includeDataviewTables)) {
+      if (
+        !config.settings.enableSmartTableSizing ||
+        (isDataviewTable(table) && !config.settings.includeDataviewTables)
+      ) {
         this.clearTable(table);
         continue;
       }
@@ -299,16 +340,11 @@ export class ReadingTablePipeline {
 
     const config = this.getConfig();
     if (isDataviewTable(table) && !config.settings.includeDataviewTables) {
-      if (this.registrations.has(table)) {
-        this.clearTable(table);
-      }
+      if (this.registrations.has(table)) this.clearTable(table);
       return;
     }
-
     if (!config.settings.enableSmartTableSizing) {
-      if (this.registrations.has(table)) {
-        this.clearTable(table);
-      }
+      if (this.registrations.has(table)) this.clearTable(table);
       return;
     }
 
@@ -339,6 +375,10 @@ export class ReadingTablePipeline {
         tableEl: table,
         paneEl: null,
         disposeShadow: null,
+        disposeSort: [],
+        pillEl: null,
+        disposePill: [],
+        copyTimer: null,
         deferredRafId: null,
         isNested,
         skipBreakout,
@@ -359,6 +399,9 @@ export class ReadingTablePipeline {
       reg.skipBreakout = skipBreakout;
     }
 
+    this.syncSortHandlers(reg, result);
+    this.syncHoverPill(reg);
+
     if (!reg.disposeShadow) {
       reg.disposeShadow = attachOverflowShadowListener(
         hostEl,
@@ -370,6 +413,161 @@ export class ReadingTablePipeline {
     if (!skipBreakout) {
       this.tryAttachBreakout(reg);
     }
+  }
+
+  private clearSortHandlers(reg: TableRegistration): void {
+    while (reg.disposeSort.length > 0) {
+      const fn = reg.disposeSort.pop();
+      if (fn) fn();
+    }
+    const headers = reg.tableEl.querySelectorAll("th");
+    for (let i = 0; i < headers.length; i++) {
+      const th = headers[i] as HTMLElement;
+      th.classList.remove("rmd-sortable");
+      th.removeAttribute("tabindex");
+      th.removeAttribute("aria-sort");
+      const icon = th.querySelector(".rmd-sort-icon");
+      if (icon && icon.parentNode) {
+        icon.parentNode.removeChild(icon);
+      }
+    }
+  }
+
+  private syncSortHandlers(
+    reg: TableRegistration,
+    result: TableSizingResult
+  ): void {
+    this.clearSortHandlers(reg);
+    const cfg = this.getConfig();
+    if (
+      !cfg.settings.enableReadingViewSort ||
+      result.hasSpan ||
+      isDataviewTable(reg.tableEl) ||
+      !result.hasHeader
+    ) {
+      return;
+    }
+    const headerRow =
+      reg.tableEl.tHead && reg.tableEl.tHead.rows[0]
+        ? reg.tableEl.tHead.rows[0]
+        : reg.tableEl.rows[0];
+    if (!headerRow) return;
+
+    for (let c = 0; c < headerRow.cells.length; c++) {
+      const th = headerRow.cells[c] as HTMLElement;
+      th.classList.add("rmd-sortable");
+      th.setAttribute("tabindex", "0");
+      const icon = document.createElement("span");
+      icon.className = "rmd-sort-icon";
+      icon.setAttribute("aria-hidden", "true");
+      th.appendChild(icon);
+
+      const colIdx = c;
+      const runSort = (): void => {
+        cycleTableSort(reg.tableEl, colIdx, this.sortStates);
+      };
+      const onKey = (ev: Event): void => {
+        const ke = ev as KeyboardEvent;
+        if (ke.key === "Enter" || ke.key === " ") {
+          ke.preventDefault();
+          runSort();
+        }
+      };
+      th.addEventListener("click", runSort);
+      th.addEventListener("keydown", onKey);
+      reg.disposeSort.push(() => {
+        th.removeEventListener("click", runSort);
+        th.removeEventListener("keydown", onKey);
+      });
+    }
+  }
+
+  private clearHoverPill(reg: TableRegistration): void {
+    if (reg.copyTimer !== null) {
+      clearTimeout(reg.copyTimer);
+      reg.copyTimer = null;
+    }
+    while (reg.disposePill.length > 0) {
+      const fn = reg.disposePill.pop();
+      if (fn) fn();
+    }
+    if (reg.pillEl && reg.pillEl.parentNode) {
+      reg.pillEl.parentNode.removeChild(reg.pillEl);
+    }
+    reg.pillEl = null;
+  }
+
+  private syncHoverPill(reg: TableRegistration): void {
+    const wantPill =
+      this.getConfig().settings.enableTableFullscreenModal &&
+      !reg.isNested &&
+      !reg.skipBreakout;
+    if (!wantPill) {
+      this.clearHoverPill(reg);
+      return;
+    }
+    if (reg.pillEl && reg.pillEl.parentElement === reg.hostEl) {
+      return;
+    }
+    this.clearHoverPill(reg);
+
+    const pill = document.createElement("div");
+    pill.className = "rmd-hover-actions";
+    pill.setAttribute("role", "toolbar");
+    pill.setAttribute("aria-label", "表格快捷操作");
+
+    const expandBtn = document.createElement("button");
+    expandBtn.type = "button";
+    expandBtn.className = "rmd-hover-btn rmd-btn-expand";
+    expandBtn.textContent = "⤢";
+    expandBtn.setAttribute("aria-label", "全屏检视表格");
+    expandBtn.title = "全屏检视 (Esc 关闭)";
+
+    const sep = document.createElement("span");
+    sep.className = "rmd-hover-sep";
+    sep.setAttribute("aria-hidden", "true");
+
+    const tsvBtn = document.createElement("button");
+    tsvBtn.type = "button";
+    tsvBtn.className = "rmd-hover-btn rmd-btn-tsv";
+    tsvBtn.textContent = "TSV";
+    tsvBtn.setAttribute("aria-label", "复制为 TSV");
+    tsvBtn.title = "复制为制表符分隔文本 (TSV)";
+
+    const onExpand = (): void => {
+      if (!this.onOpenFullscreen) return;
+      this.onOpenFullscreen(
+        reg.tableEl,
+        resolveTableTitle(reg.hostEl),
+        this.sortStates.get(reg.tableEl) || null
+      );
+    };
+    const onTsv = (): void => {
+      void copyTextToClipboard(serializeTableToTsv(reg.tableEl)).then((ok) => {
+        if (!ok) return;
+        tsvBtn.textContent = "✓ 已复制";
+        tsvBtn.classList.add("is-copied");
+        if (reg.copyTimer !== null) clearTimeout(reg.copyTimer);
+        reg.copyTimer = setTimeout(() => {
+          reg.copyTimer = null;
+          tsvBtn.textContent = "TSV";
+          tsvBtn.classList.remove("is-copied");
+        }, COPY_RESET_MS);
+      });
+    };
+
+    expandBtn.addEventListener("click", onExpand);
+    tsvBtn.addEventListener("click", onTsv);
+    reg.disposePill.push(() => {
+      expandBtn.removeEventListener("click", onExpand);
+      tsvBtn.removeEventListener("click", onTsv);
+    });
+
+    pill.appendChild(expandBtn);
+    pill.appendChild(sep);
+    pill.appendChild(tsvBtn);
+    reg.hostEl.appendChild(pill);
+    reg.pillEl = pill;
   }
 
   private tryAttachBreakout(reg: TableRegistration): void {
@@ -435,15 +633,11 @@ export class ReadingTablePipeline {
     el: HTMLElement,
     ctx?: MarkdownPostProcessorContext
   ): void {
-    if (typeof MutationObserver === "undefined") {
-      return;
-    }
+    if (typeof MutationObserver === "undefined") return;
     const blocks = el.querySelectorAll(DATAVIEW_TABLE_SELECTOR);
     for (let i = 0; i < blocks.length; i++) {
       const block = blocks[i] as HTMLElement;
-      if (block.tagName === "TABLE" || block.querySelector("table")) {
-        continue;
-      }
+      if (block.tagName === "TABLE" || block.querySelector("table")) continue;
       const obs = new MutationObserver(() => {
         const tables = block.querySelectorAll("table");
         if (tables.length > 0) {
@@ -494,6 +688,8 @@ export class ReadingTablePipeline {
     const reg = this.registrations.get(table);
     if (!reg) return;
 
+    this.clearSortHandlers(reg);
+    this.clearHoverPill(reg);
     if (reg.deferredRafId !== null) {
       cancelRaf(reg.deferredRafId);
       reg.deferredRafId = null;

@@ -2,6 +2,7 @@ import { MarkdownRenderChild, MarkdownView, Notice, Plugin } from "obsidian";
 import type { App } from "obsidian";
 import { DEFAULT_DEVICE_PROFILE, DEFAULT_SETTINGS } from "./constants";
 import { DiagramZoomModal } from "./prose/diagram-zoom-modal";
+import { PropertiesCompactManager } from "./prose/properties-compact";
 import {
   ReadabilityFlagsManager,
   detectEinkDevice,
@@ -15,8 +16,12 @@ import {
   resolveEffectiveConfig,
 } from "./storage/settings-schema";
 import { BreakoutLayoutManager } from "./table/breakout";
+import { FullscreenTableModal } from "./table/fullscreen-modal";
 import { LivePreviewTablePipeline } from "./table/live-preview-pipeline";
-import { ReadingTablePipeline } from "./table/reading-pipeline";
+import {
+  ReadingTablePipeline,
+  getTableSizingResult,
+} from "./table/reading-pipeline";
 import type {
   DeviceProfile,
   DeviceStorageAdapter,
@@ -65,6 +70,7 @@ export default class ReadableMdPlugin extends Plugin {
   livePreviewPipeline!: LivePreviewTablePipeline;
   readabilityFlags!: ReadabilityFlagsManager;
   wideMediaPipeline!: WideMediaPipeline;
+  propertiesCompact!: PropertiesCompactManager;
 
   private cleanupCallbacks: Array<() => void> = [];
 
@@ -78,6 +84,7 @@ export default class ReadableMdPlugin extends Plugin {
     this.deviceProfile = this.deviceStorage.load();
 
     this.readabilityFlags = new ReadabilityFlagsManager();
+    this.propertiesCompact = new PropertiesCompactManager();
     this.breakoutManager = new BreakoutLayoutManager({
       getEdgeGutterPx: () => this.settings.paneEdgeGutterPx,
       getMaxBreakoutWidthPx: () =>
@@ -85,8 +92,22 @@ export default class ReadableMdPlugin extends Plugin {
       getNoteOverride: resolveNoteOverride,
     });
 
-    this.readingPipeline = new ReadingTablePipeline(this.breakoutManager, () =>
-      this.getEffectiveConfig()
+    this.readingPipeline = new ReadingTablePipeline(
+      this.breakoutManager,
+      () => this.getEffectiveConfig(),
+      (table, title, activeSortState) => {
+        new FullscreenTableModal(
+          this.app,
+          table,
+          title,
+          getTableSizingResult(table) || null,
+          activeSortState,
+          {
+            enableSort: this.settings.enableReadingViewSort,
+            stickyFirstColumn: this.settings.stickyFirstColumnOnOverflow,
+          }
+        ).open();
+      }
     );
     this.livePreviewPipeline = new LivePreviewTablePipeline(
       this.breakoutManager,
@@ -97,6 +118,8 @@ export default class ReadableMdPlugin extends Plugin {
       getSettings: () => this.settings,
       getBreakoutEnabled: () => this.getEffectiveConfig().breakoutEnabled,
       onZoomSvg: (svg, title) => {
+        // #56 guardrail: honor enableWideMermaidBreakout for click-to-zoom as well
+        if (!this.settings.enableWideMermaidBreakout) return;
         new DiagramZoomModal(this.app, svg, title).open();
       },
     });
@@ -104,22 +127,57 @@ export default class ReadableMdPlugin extends Plugin {
     if (typeof this.registerMarkdownPostProcessor === "function") {
       this.registerMarkdownPostProcessor((el, ctx) => {
         this.readingPipeline.processContainer(el, ctx);
-        const paneEl = el.closest(".markdown-preview-view") as HTMLElement | null;
-        if (paneEl) {
+        let disposeMedia: (() => void) | null = null;
+        let rafId: number | null = null;
+        let disposed = false;
+
+        const attachMedia = (): void => {
+          if (disposed) return;
+          const paneEl = el.closest(".markdown-preview-view") as HTMLElement | null;
+          if (!paneEl) return;
           const proseEl =
             (el.closest(".markdown-preview-sizer") as HTMLElement | null) ||
             paneEl;
-          const dispose = this.wideMediaPipeline.processReadingSubtree(
+          disposeMedia = this.wideMediaPipeline.processReadingSubtree(
             el,
             paneEl,
             proseEl,
             paneEl
           );
-          if (ctx && typeof ctx.addChild === "function") {
-            const child = new MarkdownRenderChild(el);
-            child.onunload = dispose;
-            ctx.addChild(child);
+          const readingViewEl = el.closest(
+            ".markdown-reading-view"
+          ) as HTMLElement | null;
+          if (readingViewEl) {
+            this.propertiesCompact.processReadingView(
+              readingViewEl,
+              this.settings.compactPropertiesThreshold
+            );
           }
+        };
+
+        if (el.closest(".markdown-preview-view")) {
+          attachMedia();
+        } else if (typeof requestAnimationFrame === "function") {
+          let firedSync = false;
+          const id = requestAnimationFrame(() => {
+            firedSync = true;
+            rafId = null;
+            attachMedia();
+          });
+          if (!firedSync) rafId = id;
+        }
+
+        if (ctx && typeof ctx.addChild === "function") {
+          const child = new MarkdownRenderChild(el);
+          child.onunload = () => {
+            disposed = true;
+            if (rafId !== null && typeof cancelAnimationFrame === "function") {
+              cancelAnimationFrame(rafId);
+              rafId = null;
+            }
+            if (disposeMedia) disposeMedia();
+          };
+          ctx.addChild(child);
         }
       });
     }
@@ -179,6 +237,12 @@ export default class ReadableMdPlugin extends Plugin {
     this.refreshAllViews();
   }
 
+  resetDeviceProfile(): void {
+    this.deviceStorage.clear();
+    this.deviceProfile = { ...DEFAULT_DEVICE_PROFILE };
+    this.refreshAllViews();
+  }
+
   getEffectiveConfig(einkAutoDetected?: boolean): EffectiveConfig {
     const autoDetected =
       einkAutoDetected !== undefined ? einkAutoDetected : detectEinkDevice();
@@ -207,6 +271,17 @@ export default class ReadableMdPlugin extends Plugin {
       ) as HTMLElement | null;
       if (previewEl) {
         this.readingPipeline.processContainer(previewEl);
+        if (this.propertiesCompact) {
+          const readingViewEl =
+            (previewEl.closest(".markdown-reading-view") as HTMLElement | null) ||
+            (container.querySelector(".markdown-reading-view") as HTMLElement | null);
+          if (readingViewEl) {
+            this.propertiesCompact.processReadingView(
+              readingViewEl,
+              this.settings.compactPropertiesThreshold
+            );
+          }
+        }
         if (this.wideMediaPipeline) {
           const proseEl =
             (previewEl.querySelector(".markdown-preview-sizer") as HTMLElement | null) ||

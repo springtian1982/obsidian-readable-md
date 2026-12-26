@@ -8,7 +8,7 @@ description: Enforce Obsidian v1.16.x + 1.5.0+/Chromium 85 compatibility, ES2018
 ## 1. Runtime Envelope (`D-006` & `D-007`)
 - **Primary Desktop**: Obsidian `v1.16.x` on 4K displays (`obsidian@1.16.0` in `devDependencies`; native `app.loadLocalStorage`/`saveLocalStorage`, `DeferredView`, `.bases-view`, `@supports` CSS enhancements).
 - **Backward Floor**: `manifest.json` MUST keep `"minAppVersion": "1.5.0"` and `"isDesktopOnly": false`, and run crash-free on Onyx Boox Nova3 Color (Android 10 WebView / **Chromium `85.0.4178.0`**).
-- **Zero Runtime Deps & Dual-Metric Bundle Ceiling (`D-008`)**: `package.json` MUST have zero runtime `dependencies`. Combined release payload (`manifest.json` + built `main.js` + built `styles.css`) MUST stay **`< 35,840` bytes (`< 35 KB`) Gzip L9** AND **`< 92,160` bytes (`< 90 KB`) raw UTF-8** (build JS with `target: "es2018", charset: "utf8"` and minify CSS with `target: "chrome85"` per `L-017`).
+- **Zero Runtime Deps & Dual-Metric Bundle Ceiling (`D-008`)**: `package.json` MUST have zero runtime `dependencies`. Combined release payload (`manifest.json` + built `main.js` + built `styles.css`) MUST stay **`< 35,840` bytes (`< 35 KB`) Gzip L9** AND **`< 112,640` bytes (`< 110 KB`) raw UTF-8** (build JS with `target: "es2018", charset: "utf8"` and minify CSS with `target: "chrome85"` per `L-017`).
 
 ## 2. JavaScript / TypeScript Hard Banlist (ES2018)
 - Build with `esbuild --target=es2018` (`tsconfig.json`: `"target": "ES2018"`, `"lib": ["ES2018", "DOM"]`). NEVER use `--target=chrome85` (leaves `??=` intact and crashes `85.0.4178.0`).

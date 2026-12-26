@@ -8,7 +8,7 @@ description: Apply when implementing or reviewing Reading View / CM6 Live Previe
 ## 1. Dual-Pipeline DOM Contract (Reading View vs CM6 Live Preview)
 - **Reading View Stateless 2-Layer Host (`Seam Lock #2`)**:
   - Build `div.el-table.rmd-table-host > div.rmd-table-scroll > table.rmd-sized` **once** per table so `ResizeObserver` switches `.rmd-scroll-none` / `.rmd-scroll-x` / `.rmd-scroll-2d` via O(1) class toggles (zero DOM re-parenting on resize).
-  - Enforce `.rmd-table-host { position: relative; overflow: visible !important; margin-top: 16px; }` and `table.rmd-sized { display: table; overflow: visible; }` so theme `overflow-x: auto` never clips the `top: -13px` T6 hover pill (`QC-07`) or hijacks sticky `thead th` (`P-03`).
+  - Enforce `.rmd-table-host { position: relative; overflow: visible !important; margin-top: 24px; }` and `table.rmd-sized { display: table; overflow: visible; }` so theme `overflow-x: auto` never clips the `top: -21px` T6 hover pill (`QC-07`, `L-021`) or hijacks sticky `thead th` (`P-03`).
   - Keep post-processor idempotent (`data-rmd-processed="1"`) for full-doc Export to PDF calls; skip breakout when `el.closest(".print")` and reset breakout/sticky/overlays under BOTH `@media print` and `.print`.
 - **CM6 Live Preview Lossless Boundary (`Seam Lock #3` + Redline R3)**:
   - NEVER inject `<colgroup>`, NEVER wrap `table.table-editor`, NEVER mutate children of `.table-cell-wrapper`.
@@ -29,7 +29,7 @@ description: Apply when implementing or reviewing Reading View / CM6 Live Previe
   - Pair the `960–3200` `maxBreakoutWidthPx` slider with an explicit companion `无上限` toggle/button (range inputs cannot emit `0`). For `deviceMaxBreakoutWidthPx`, support empty = `null` (继承全库), `0` = 无上限, and `960–3200`.
 
 ## 3. Z-Index Budget (`< 10` In-Pane) & UX / E-Ink Charter
-- **In-Pane Z-Index Ladder**: `tbody td.rmd-sticky-col: 1` < `thead th: 2` < `thead th.rmd-sticky-col: 3` (opaque bg) < T5 shadows `::before`/`::after: 4` (`pointer-events: none`) < T6 `.rmd-hover-actions: 5` (`top: -13px; right: 6px;`). Fullscreen/Mermaid modals inherit Obsidian `--layer-modal: 50`.
+- **In-Pane Z-Index Ladder**: `tbody td.rmd-sticky-col: 1` < `thead th: 2` < `thead th.rmd-sticky-col: 3` (opaque bg) < T5 shadows `::before`/`::after: 4` (`pointer-events: none`) < T6 `.rmd-hover-actions: 5` (`top: -21px; right: 6px;`, coarse `top: -28px`). Fullscreen/Mermaid modals inherit Obsidian `--layer-modal: 50`.
 - **Subtraction UX**: Zero persistent toolbars, zero `X rows × Y cols` badges (even in modal header), single authoritative `×` close button (hide Obsidian's duplicate `.modal-close-button`), plain Chinese Settings labels.
 - **E-Ink (`body.rmd-eink-mode`)**: `#FFFFFF` canvas, `#000000` ink, `#D6E8FF` header, `2px`/`1.5px` solid black borders, `-webkit-font-smoothing: none`, zero shadows/transitions/zebra, BOOX-safe pastel+black badges (never white text on dark fill).
 - **Shared Text Extraction**: T6 sort & TSV MUST reuse `extractCellVisibleText()` from `src/table/sizer.ts` so `.katex-mathml`, `.cm-formatting`, and `.rmd-sort-icon` are excluded.

@@ -14,6 +14,7 @@ import { launchChromium } from "./chromium-launcher.mjs";
 import { captureDenseCrop } from "./crop-helper.mjs";
 import { runPhase1Visual } from "./phase1-visual.mjs";
 import { runPhase2Visual } from "./phase2-visual.mjs";
+import { runPhase3Visual } from "./phase3-visual.mjs";
 import { VIEWPORT_BY_ID, VIEWPORT_PROFILES } from "./viewports.mjs";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -393,6 +394,7 @@ async function main() {
     const phase0Results = await runPhase0Smoke(browser);
     const phase1Results = await runPhase1Visual(browser, OUT_DIR);
     const phase2Results = await runPhase2Visual(browser, OUT_DIR);
+    const phase3Results = await runPhase3Visual(browser, OUT_DIR);
     console.log(
       JSON.stringify(
         {
@@ -403,6 +405,7 @@ async function main() {
           phase0: phase0Results,
           phase1: phase1Results,
           phase2: phase2Results,
+          phase3: phase3Results,
         },
         null,
         2

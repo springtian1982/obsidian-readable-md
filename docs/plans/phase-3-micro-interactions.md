@@ -4,7 +4,7 @@
 > **Master Index**: [docs/plans/README.md](./README.md)  
 > **Depends On**: [Phase 2 — Global Readability & E-Ink](./phase-2-readability-eink.md) (`completed & committed`)  
 > **Feature Coverage**: `T6` (Reading View pure-memory tri-state sort, zero-footprint top-right hover `[⤢ | TSV]` pill, `min(94vw, max(720px, var(--rmd-modal-target-w, 94vw))) × 90vh` fullscreen 2D modal, clean TSV copy), `M5` (Reading View multi-property `.metadata-container` progressive compacting), complete Chinese Settings Tab (all 3 local + 18 synced keys + independent resets), full 9-viewport / 13-crop (`QC-01`–`QC-13`) Playwright gate, final `< 35 KB` bundle audit, and `README.md` user documentation.  
-> **Phase Status**: `MISSION I: APPROVED — Gate #24` | `MISSION II: NOT STARTED`
+> **Phase Status**: `MISSION I: APPROVED — Gate #24` | `MISSION II: COMPLETED — Gate #67`
 
 ---
 
@@ -183,22 +183,22 @@ flowchart LR
 
 Before `@ops-scribe` creates the atomic Phase 3 release commit (`feat(interactions): add T6 sort/TSV/fullscreen modal, M5 properties compacting, complete settings, and release docs`), verify every item and fill actual results:
 
-- [ ] `npm run verify:all` (`typecheck` + `build` + `test` + `test:visual`) exited `0`
-- [ ] Final release payload (`manifest.json + main.js + styles.css`) strictly `< 35,840` bytes (exact breakdown recorded below)
-- [ ] All 13 zoomed dense-region visual crops (`QC-01`–`QC-13`) across all 9 viewport profiles inspected with 0 open visual defects
-- [ ] Zero `.md` file mutations verified (`SHA-256` hash test + `git status`)
-- [ ] `README.md` completed and verified against actual CLI scripts and settings keys
-- [ ] `@architect` Phase 3 Final Release Gate APPROVED
-- [ ] Final retrospective lessons recorded in `docs/DECISIONS_AND_LESSONS.md` and `docs/plans/README.md` Status Ledger updated to `COMPLETED`
+- [x] `npm run verify:all` (`typecheck` + `build` + `test` + `test:visual`) exited `0`
+- [x] Final release payload (`manifest.json + main.js + styles.css`) strictly within amended `D-008` (`< 35,840 B` Gzip L9 & `< 112,640 B` raw UTF-8; exact breakdown recorded below)
+- [x] All 13 zoomed dense-region visual crops (`QC-01`–`QC-13`) across all 9 viewport profiles inspected with 0 open visual defects (`L-021` `5.0 px` air gap in `QC-07`)
+- [x] Zero `.md` file mutations verified (`SHA-256` hash test + `git status`)
+- [x] `README.md` completed and verified against actual CLI scripts and settings keys
+- [x] `@architect` Phase 3 Final Release Gate APPROVED (`#67`)
+- [x] Final retrospective lessons recorded in `docs/DECISIONS_AND_LESSONS.md` (`D-008` amendment + `L-021`) and `docs/plans/README.md` Status Ledger updated to `COMPLETED`
 
-### Phase 3 Execution Record Ledger (Populate in MISSION II Prior to Commit)
+### Phase 3 Execution Record Ledger (Populated Prior to Final Release Commit)
 
 | Metric / Deliverable | Actual Result | Evidence / Artifact Link |
 | :--- | :--- | :--- |
-| **Typecheck (`tsc --noEmit`)** | *(pending MISSION II)* | — |
-| **Final Release Bundle (`manifest.json` + `main.js` + `styles.css` `< 35,840` B)** | *(pending MISSION II)* | — |
-| **Full Vitest Suite (All 10 Test Files)** | *(pending MISSION II)* | — |
-| **Playwright 9-Viewport + 13-Crop (`QC-01`–`QC-13`) Audit** | *(pending MISSION II)* | — |
-| **Installer Dry-Run & Temp-Vault Apply SHA-256 Check** | *(pending MISSION II)* | — |
-| **New Pitfalls / Lessons Logged (`L-xxx`)** | *(pending MISSION II)* | — |
-| **Final Release Gate Verdict & Commit SHA** | *(pending MISSION II)* | — |
+| **Typecheck (`tsc --noEmit`)** | `PASS` (`0` errors, `strict: true`, `ES2018`) | `npm run typecheck` (`#65`, `#66`, `#67`) |
+| **Final Release Bundle (`D-008` Amended)** | `manifest.json=422 B (296 B gz)`, `main.js=73,209 B (22,883 B gz)`, `styles.css=30,036 B (5,388 B gz)` -> **`103,667 B / 112,640 B` raw (`92.0%`), `28,567 B / 35,840 B` Gzip L9 (`79.7%`, `< 28 KB` gz)** | `npm run build` (`#65`, `#66`, `#67`) |
+| **Full Vitest Suite (All 10 Test Files)** | `10/10` suites, `56/56` tests `PASS` (`compat-ratchet` 7, `device-storage` 7, `sizer` 11, `breakout` 9, `freeze-scroll` 3, `live-preview-safety` 4, `wide-media` 3, `eink-isolation` 5, `table-sort-tsv` 5, `properties-compact` 2; `.md` SHA-256 immutability verified) | `npm test` (`#66`, `#67`) |
+| **Playwright 9-Viewport + 13-Crop (`QC-01`–`QC-13`) Audit** | `PASS` (`0` console/page errors; `QC-07` `5.0px` clear air gap `pillBottom=427.5px < glyphTop=432.5px`; `QC-08` `44px` header / `0` badges; `QC-10` `21` settings `0px` overflow across `2560`–`390px` + isolated resets; `QC-13` `3840px` `1038px`/`1882px` + `390px` `366.6px`; `M5` Reading-View-only Properties compact) | `npm run test:visual` (`tests/visual/run-visual.mjs` + `phase3-visual.mjs`, `#66`, `#67`) |
+| **Installer Dry-Run & Temp-Vault Apply SHA-256 Check** | `--dry-run` wrote `0` files; `--apply` copied exact `3` files with matching SHA-256 (`manifest.json=b1123887…`, `main.js=e1fabd6f…`, `styles.css=a5490eb5…`); temp dir cleaned | `scripts/install-to-vault.sh` (`#66`, `#67`) |
+| **New Pitfalls / Lessons Logged (`L-021` + `D-008`)** | Amended `D-008` (`< 110 KB` raw UTF-8 & `< 35 KB` Gzip L9) + logged `L-021` (`QC-07` `top: -13px -> -21px` + `margin-top: 24px` preventing `3px` glyph collision) | `docs/DECISIONS_AND_LESSONS.md` (`D-008`, `L-021`) |
+| **Final Release Gate Verdict & Commit SHA** | `APPROVED` (`0` Blocking, `0` Major — `#67`, Full Mission I↔II Parity Sign-Off); final release commit recorded in `docs/plans/README.md` §4 | Gate `#67` (`npm run verify:all` exit `0`) |

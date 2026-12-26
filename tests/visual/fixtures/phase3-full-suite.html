@@ -1,0 +1,330 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Obsidian Readable MD — Phase 3 Full Release Suite (T6, M5, Settings)</title>
+  <link rel="stylesheet" href="./obsidian-base.css" />
+  <style>
+    /* Minimal Obsidian Settings Tab DOM layout parity (zero CDN) */
+    .rmd-settings-mount {
+      display: none;
+      position: fixed;
+      top: 0;
+      right: 0;
+      bottom: 0;
+      left: 0;
+      overflow-y: auto;
+      overflow-x: hidden;
+      background: var(--background-primary);
+      color: var(--text-normal);
+      padding: 28px 36px 56px;
+      z-index: 40;
+    }
+    .rmd-settings-mount.is-open {
+      display: block;
+    }
+    .rmd-settings-mount-inner {
+      max-width: 780px;
+      margin-left: auto;
+      margin-right: auto;
+      width: 100%;
+    }
+    .setting-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      padding: 13px 0;
+      border-top: 1px solid var(--background-modifier-border);
+    }
+    .setting-item:first-child {
+      border-top: 0;
+    }
+    .setting-item-heading {
+      border-top: 0;
+      padding-top: 18px;
+      padding-bottom: 6px;
+      font-weight: 700;
+      font-size: 14px;
+    }
+    .setting-item-info {
+      flex: 1 1 auto;
+      min-width: 0;
+    }
+    .setting-item-name {
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--text-normal);
+    }
+    .setting-item-description {
+      font-size: 12.5px;
+      color: var(--text-muted);
+      margin-top: 3px;
+      line-height: 1.45;
+    }
+    .setting-item-control {
+      flex: 0 0 auto;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .checkbox-container {
+      width: 40px;
+      height: 22px;
+      border-radius: 999px;
+      background: var(--background-modifier-border);
+      position: relative;
+      cursor: pointer;
+      display: inline-block;
+    }
+    .checkbox-container.is-enabled {
+      background: var(--interactive-accent);
+    }
+    .checkbox-container input[type="checkbox"] {
+      opacity: 0;
+      width: 100%;
+      height: 100%;
+      margin: 0;
+      cursor: pointer;
+    }
+    .checkbox-container::after {
+      content: "";
+      position: absolute;
+      top: 3px;
+      left: 3px;
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      background: #ffffff;
+    }
+    .checkbox-container.is-enabled::after {
+      left: 21px;
+    }
+    select,
+    input[type="text"],
+    button {
+      font-family: var(--font-text);
+      font-size: 13px;
+      color: var(--text-normal);
+      background: var(--background-secondary);
+      border: 1px solid var(--background-modifier-border);
+      border-radius: 6px;
+      padding: 4px 10px;
+    }
+    .slider {
+      width: 130px;
+    }
+    @media (max-width: 640px) {
+      .rmd-settings-mount {
+        padding: 16px 14px 40px;
+      }
+      .setting-item {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 10px;
+      }
+      .setting-item-control {
+        width: 100%;
+        flex-wrap: wrap;
+      }
+      .slider {
+        flex: 1 1 120px;
+        width: auto;
+        min-width: 100px;
+      }
+    }
+  </style>
+</head>
+<body class="theme-light">
+  <div class="workspace">
+    <div class="workspace-split">
+      <!-- Reading View Leaf -->
+      <div class="workspace-leaf" id="leaf-reading">
+        <div class="workspace-leaf-content" data-type="markdown">
+          <div class="view-header">
+            <span class="view-header-title">Phase3-全量交互与设置验收.md</span>
+            <span>T6 · M5 · Settings</span>
+          </div>
+          <div class="view-content">
+            <div class="markdown-reading-view">
+              <div class="markdown-preview-view markdown-rendered is-readable-line-width" id="preview-pane">
+                <div class="markdown-preview-sizer markdown-preview-section" id="preview-sizer">
+                  <div class="mod-header">
+                    <div class="inline-title">Phase 3 渐进微交互与多属性收拢验收</div>
+                    <!-- M5: 6 properties (> threshold 4 -> auto-collapsed in Reading View) -->
+                    <div class="metadata-container" id="props-container">
+                      <div class="metadata-properties-heading" id="props-heading" aria-expanded="true">
+                        <span class="metadata-properties-heading-title">属性</span>
+                      </div>
+                      <div class="metadata-content">
+                        <div class="metadata-properties">
+                          <div class="metadata-property"><div class="metadata-property-key">tags</div><div class="metadata-property-value">obsidian, readable-md</div></div>
+                          <div class="metadata-property"><div class="metadata-property-key">status</div><div class="metadata-property-value">release-candidate</div></div>
+                          <div class="metadata-property"><div class="metadata-property-key">owner</div><div class="metadata-property-value">springtian</div></div>
+                          <div class="metadata-property"><div class="metadata-property-key">runtime</div><div class="metadata-property-value">v1.16.x / Chr 85</div></div>
+                          <div class="metadata-property"><div class="metadata-property-key">display</div><div class="metadata-property-value">4K + Boox Nova3 Color</div></div>
+                          <div class="metadata-property"><div class="metadata-property-key">updated</div><div class="metadata-property-value">2026-12-26</div></div>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+
+                  <!-- QC-07: Medium 6-col table with right-aligned rightmost <th> "覆盖率" -->
+                  <h2 id="h-medium">一、核心模块覆盖率总表（QC-07 / QC-13 4K Anti-Overstretch）</h2>
+                  <div class="el-table" id="medium-6col-host">
+                    <table id="medium-6col-table">
+                      <thead>
+                        <tr>
+                          <th>模块名称</th>
+                          <th>职责说明</th>
+                          <th>关键指标</th>
+                          <th>阶段</th>
+                          <th>延迟</th>
+                          <th>覆盖率</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        <tr>
+                          <td>智能列宽引擎</td>
+                          <td>CJK 1.85 倍权重与 P85 抗异常值分档估算</td>
+                          <td><code>¥1.2万</code></td>
+                          <td>P1</td>
+                          <td>1.2 s</td>
+                          <td>96.4%</td>
+                        </tr>
+                        <tr>
+                          <td>公式文本提取</td>
+                          <td>忽略隐藏 <span class="katex"><span class="katex-mathml">E=mc^2</span><span class="katex-html" aria-hidden="true">E=mc²</span></span> MathML 与排序箭头</td>
+                          <td><code>¥980</code></td>
+                          <td>P1</td>
+                          <td>500 ms</td>
+                          <td>99.1%</td>
+                        </tr>
+                        <tr>
+                          <td>设备隔离存储</td>
+                          <td>本机缓存独立保存墨水屏与 4K 上限</td>
+                          <td><code>2 MB</code></td>
+                          <td>P0</td>
+                          <td>120 ms</td>
+                          <td>100.0%</td>
+                        </tr>
+                        <tr>
+                          <td>属性首屏收拢</td>
+                          <td>超阈值默认折叠并保留手动展开状态</td>
+                          <td><code>512 KB</code></td>
+                          <td>P3</td>
+                          <td>45 ms</td>
+                          <td>94.8%</td>
+                        </tr>
+                        <tr>
+                          <td>全屏检视弹窗</td>
+                          <td>外层 min(94vw, ...) 兼容窄屏与 4K</td>
+                          <td><code>—</code></td>
+                          <td>P3</td>
+                          <td>80 ms</td>
+                          <td>98.2%</td>
+                        </tr>
+                      </tbody>
+                    </table>
+                  </div>
+
+                  <!-- QC-08 / QC-13: 14x24 Mega Matrix -->
+                  <h2 id="h-mega">二、多端排版与设备适配全量矩阵（QC-08 / QC-13）</h2>
+                  <div class="el-table" id="mega-14x24-host">
+                    <table id="mega-14x24-table">
+                      <thead>
+                        <tr>
+                          <th>编号</th><th>领域</th><th>组件</th><th>分层</th><th>管线</th>
+                          <th>算法特征</th><th>兼容基线</th><th>边距</th><th>滚动</th>
+                          <th>阴影</th><th>对齐</th><th>延迟</th><th>开销</th><th>覆盖率</th>
+                        </tr>
+                      </thead>
+                      <tbody id="mega-tbody"></tbody>
+                    </table>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Live Preview Leaf (Verify M5 & T6 NEVER touch LP!) -->
+      <div class="workspace-leaf is-hidden" id="leaf-lp">
+        <div class="workspace-leaf-content" data-type="markdown">
+          <div class="view-header">
+            <span class="view-header-title">Phase3-实时预览隔离校验.md</span>
+            <span>CM6 Live Preview</span>
+          </div>
+          <div class="view-content">
+            <div class="markdown-source-view mod-cm6 is-live-preview is-readable-line-width" id="lp-pane">
+              <div class="cm-editor">
+                <div class="cm-scroller" id="lp-scroller">
+                  <div class="cm-sizer">
+                    <div class="cm-contentContainer">
+                      <div class="cm-content" id="lp-content">
+                        <div class="metadata-container" id="lp-props-container">
+                          <div class="metadata-properties-heading" aria-expanded="true"><span>属性</span></div>
+                          <div class="metadata-content">
+                            <div class="metadata-properties">
+                              <div class="metadata-property"><div class="metadata-property-key">a</div><div class="metadata-property-value">1</div></div>
+                              <div class="metadata-property"><div class="metadata-property-key">b</div><div class="metadata-property-value">2</div></div>
+                              <div class="metadata-property"><div class="metadata-property-key">c</div><div class="metadata-property-value">3</div></div>
+                              <div class="metadata-property"><div class="metadata-property-key">d</div><div class="metadata-property-value">4</div></div>
+                              <div class="metadata-property"><div class="metadata-property-key">e</div><div class="metadata-property-value">5</div></div>
+                              <div class="metadata-property"><div class="metadata-property-key">f</div><div class="metadata-property-value">6</div></div>
+                            </div>
+                          </div>
+                        </div>
+                        <div class="cm-embed-block markdown-rendered cm-table-widget" id="lp-table-widget">
+                          <div class="table-wrapper">
+                            <table class="table-editor">
+                              <thead><tr><th><div class="table-cell-wrapper">列一</div></th><th><div class="table-cell-wrapper">列二</div></th></tr></thead>
+                              <tbody><tr><td><div class="table-cell-wrapper">实时预览</div></td><td><div class="table-cell-wrapper">绝不挂载悬浮胶囊</div></td></tr></tbody>
+                            </table>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Settings Tab Mount (QC-10) -->
+  <div class="rmd-settings-mount" id="settings-mount">
+    <div class="rmd-settings-mount-inner" id="settings-container"></div>
+  </div>
+
+  <script>
+    (function () {
+      var body = document.getElementById("mega-tbody");
+      for (var i = 1; i <= 24; i++) {
+        var tr = document.createElement("tr");
+        tr.innerHTML =
+          "<td>M-" + (i < 10 ? "0" + i : i) + "</td>" +
+          "<td>桌面 4K</td>" +
+          "<td>适配单元 " + i + "</td>" +
+          "<td>核心层</td>" +
+          "<td>阅读态</td>" +
+          "<td>CJK P85 智能分档与长词防挤</td>" +
+          "<td>v1.16.x / Chr 85</td>" +
+          "<td>整数对称</td>" +
+          "<td>二维冻结</td>" +
+          "<td>渐隐提示</td>" +
+          "<td>等宽右齐</td>" +
+          "<td>" + (0.3 + (i % 9) * 0.2).toFixed(1) + " ms</td>" +
+          "<td>" + (10 + (i % 12)) + " KB</td>" +
+          "<td>" + (92 + (i % 8)) + "." + (i % 10) + "%</td>";
+        body.appendChild(tr);
+      }
+    })();
+  </script>
+</body>
+</html>
