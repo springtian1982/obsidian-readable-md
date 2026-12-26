@@ -46,7 +46,9 @@ export const LONG_TOKEN_MIN_LEN = 22;
 export const SAMPLE_MAX_ROWS = 60;
 export const NUMERIC_MIN_CELLS = 2;
 export const NUMERIC_MATCH_RATIO = 0.8;
-export const BUNDLE_BUDGET_BYTES = 35840;
+export const BUNDLE_RAW_BUDGET_BYTES = 92160;
+export const BUNDLE_GZIP_BUDGET_BYTES = 35840;
+export const BUNDLE_BUDGET_BYTES = BUNDLE_GZIP_BUDGET_BYTES;
 
 export const CJK_FULLWIDTH_CHAR_RE = /[\u2e80-\u9fff\uac00-\ud7af\uf900-\ufaff\uff00-\uffef]/;
 

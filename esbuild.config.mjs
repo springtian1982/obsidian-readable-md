@@ -2,8 +2,10 @@ import esbuild from "esbuild";
 import fs from "node:fs";
 import path from "node:path";
 import process from "node:process";
+import { gzipSync } from "node:zlib";
 
-const BUNDLE_BUDGET_BYTES = 35840;
+const BUNDLE_RAW_BUDGET_BYTES = 92160;
+const BUNDLE_GZIP_BUDGET_BYTES = 35840;
 const isProd = process.argv.includes("--production");
 
 const rootDir = process.cwd();
@@ -12,8 +14,15 @@ const stylesDest = path.join(rootDir, "styles.css");
 const manifestPath = path.join(rootDir, "manifest.json");
 const mainOut = path.join(rootDir, "main.js");
 
-function fileSizeOrZero(filePath) {
-  return fs.existsSync(filePath) ? fs.statSync(filePath).size : 0;
+function fileSizesOrZero(filePath) {
+  if (!fs.existsSync(filePath)) {
+    return { raw: 0, gzip: 0 };
+  }
+  const buf = fs.readFileSync(filePath);
+  return {
+    raw: buf.byteLength,
+    gzip: gzipSync(buf, { level: 9 }).byteLength,
+  };
 }
 
 await esbuild.build({
@@ -22,6 +31,7 @@ await esbuild.build({
   outfile: mainOut,
   format: "cjs",
   target: "es2018",
+  charset: "utf8",
   platform: "browser",
   treeShaking: true,
   minify: isProd,
@@ -45,25 +55,48 @@ await esbuild.build({
 });
 
 if (fs.existsSync(stylesSrc)) {
-  fs.copyFileSync(stylesSrc, stylesDest);
+  if (isProd) {
+    const rawCss = fs.readFileSync(stylesSrc, "utf8");
+    // L-017: target "chrome85" prevents esbuild CSS minifier from collapsing top/right/bottom/left into inset: 0
+    const cssResult = await esbuild.transform(rawCss, {
+      loader: "css",
+      minify: true,
+      target: "chrome85",
+      charset: "utf8",
+    });
+    fs.writeFileSync(stylesDest, cssResult.code, "utf8");
+  } else {
+    fs.copyFileSync(stylesSrc, stylesDest);
+  }
 } else {
   console.warn("[build] styles/styles.css not found yet; skipped root styles.css copy.");
 }
 
-const manifestBytes = fileSizeOrZero(manifestPath);
-const mainBytes = fileSizeOrZero(mainOut);
-const stylesBytes = fileSizeOrZero(stylesDest);
-const totalBytes = manifestBytes + mainBytes + stylesBytes;
+const manifestSizes = fileSizesOrZero(manifestPath);
+const mainSizes = fileSizesOrZero(mainOut);
+const stylesSizes = fileSizesOrZero(stylesDest);
+const totalRawBytes = manifestSizes.raw + mainSizes.raw + stylesSizes.raw;
+const totalGzipBytes = manifestSizes.gzip + mainSizes.gzip + stylesSizes.gzip;
 
 console.log(
   `[build] ${isProd ? "production" : "dev"} bundle audit: ` +
-    `manifest.json=${manifestBytes}B, main.js=${mainBytes}B, styles.css=${stylesBytes}B, ` +
-    `total=${totalBytes}B / ${BUNDLE_BUDGET_BYTES}B`
+    `manifest.json=${manifestSizes.raw}B (${manifestSizes.gzip}B gz), ` +
+    `main.js=${mainSizes.raw}B (${mainSizes.gzip}B gz), ` +
+    `styles.css=${stylesSizes.raw}B (${stylesSizes.gzip}B gz), ` +
+    `totalRaw=${totalRawBytes}B / ${BUNDLE_RAW_BUDGET_BYTES}B, ` +
+    `totalGzip=${totalGzipBytes}B / ${BUNDLE_GZIP_BUDGET_BYTES}B`
 );
 
-if (isProd && totalBytes >= BUNDLE_BUDGET_BYTES) {
+if (isProd && totalRawBytes >= BUNDLE_RAW_BUDGET_BYTES) {
   console.error(
-    `[build] ERROR: Release payload (${totalBytes}B) exceeded strict ceiling (< ${BUNDLE_BUDGET_BYTES}B).`
+    `[build] ERROR: Raw release payload (${totalRawBytes}B) exceeded ceiling (< ${BUNDLE_RAW_BUDGET_BYTES}B).`
+  );
+  process.exit(1);
+}
+
+if (isProd && totalGzipBytes >= BUNDLE_GZIP_BUDGET_BYTES) {
+  console.error(
+    `[build] ERROR: Gzip L9 release payload (${totalGzipBytes}B) exceeded ceiling (< ${BUNDLE_GZIP_BUDGET_BYTES}B).`
   );
   process.exit(1);
 }

@@ -42,6 +42,7 @@ Phase 2 extends the plugin beyond tables into a cohesive, opt-in Markdown public
 | **`P-06` & `D-006`** | `text-autospace: normal` (`Chr 140+`), `text-wrap: pretty` (`117+`), `text-wrap: balance` (`114+`), and `scrollbar-width: thin` (`121+`) work natively on Obsidian `v1.16.x`, while Chr `85` lacks them. | Wrap `M2` strictly inside `@supports` blocks; pair `M6` `@supports (scrollbar-width: thin)` with `@supports not (scrollbar-color: auto)` `6px` rounded `::-webkit-scrollbar` fallback (`notesync` `app.css` pattern). |
 | **Seam Lock #1 (`L-001`)** | `DiagramZoomModal` must not overflow narrow `390px`/`768px` screens. | Reuse `.modal.rmd-fullscreen-modal` base (`width: min(94vw, max(720px, var(--rmd-modal-target-w, 94vw)))`, `height: 90vh`) with `--rmd-modal-target-w: 94vw` for wide diagrams, hiding Obsidian's duplicate `.modal-close-button`. |
 | **Phase 1 Carryover** | Never mount a second `ResizeObserver` per leaf; never break out nested `.callout`/`.print` media. | Register all `M1` Mermaid & wide-code hosts onto Phase 1's existing `BreakoutLayoutManager`; skip `.print` and `NESTED_BREAKOUT_BLOCKLIST_SELECTOR`. |
+| **Phase 1 `D-008` & `L-017`** | Dual-metric release payload budget (`< 92,160 B` raw UTF-8 & `< 35,840 B` Gzip L9); `esbuild` CSS minification needs `target: "chrome85"` to avoid `inset:`. | Keep Phase 2 `M4` E-Ink & `M1`–`M3`/`M6` CSS concise (`~30 KB` raw / `~18 KB` gzip headroom from Phase 1) and never remove `target: "chrome85"` on CSS transform or `target: "es2018"` on JS build. |
 
 ---
 

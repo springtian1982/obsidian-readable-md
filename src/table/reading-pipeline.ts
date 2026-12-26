@@ -1,0 +1,519 @@
+import { MarkdownRenderChild } from "obsidian";
+import type { MarkdownPostProcessorContext } from "obsidian";
+import {
+  DATAVIEW_TABLE_SELECTOR,
+  HARD_EXCLUDED_TABLE_SELECTOR,
+  NESTED_BREAKOUT_BLOCKLIST_SELECTOR,
+} from "../constants";
+import type { EffectiveConfig, TableSizingResult } from "../types";
+import type { BreakoutLayoutManager } from "./breakout";
+import {
+  applyFreezeAndScrollState,
+  attachOverflowShadowListener,
+  updateOverflowShadows,
+} from "./freeze-scroll";
+import { analyzeTable } from "./sizer";
+
+const COLGROUP_ATTR = "data-rmd-colgroup";
+const PROCESSED_ATTR = "data-rmd-processed";
+const STRIPED_ROW_THRESHOLD = 6;
+const CELL_CLASSES = [
+  "rmd-wrap-th",
+  "rmd-col-compact",
+  "rmd-col-short",
+  "rmd-col-numeric",
+];
+
+const tableSizingCache = new WeakMap<HTMLTableElement, TableSizingResult>();
+
+/** Exported for Phase 3 FullscreenTableModal to read totalIdealPx directly. */
+export function getTableSizingResult(
+  table: HTMLTableElement
+): TableSizingResult | undefined {
+  return tableSizingCache.get(table);
+}
+
+interface TableRegistration {
+  hostEl: HTMLElement;
+  scrollEl: HTMLElement;
+  tableEl: HTMLTableElement;
+  paneEl: HTMLElement | null;
+  disposeShadow: (() => void) | null;
+  deferredRafId: number | null;
+  isNested: boolean;
+  skipBreakout: boolean;
+}
+
+function scheduleRaf(cb: () => void): number {
+  if (typeof requestAnimationFrame === "function") {
+    return requestAnimationFrame(cb);
+  }
+  return setTimeout(cb, 0) as unknown as number;
+}
+
+function cancelRaf(id: number): void {
+  if (typeof cancelAnimationFrame === "function") {
+    cancelAnimationFrame(id);
+    return;
+  }
+  clearTimeout(id as unknown as ReturnType<typeof setTimeout>);
+}
+
+function clearCellClasses(table: HTMLTableElement): void {
+  const cells = table.querySelectorAll("th, td");
+  for (let i = 0; i < cells.length; i++) {
+    const cell = cells[i] as HTMLElement;
+    for (let c = 0; c < CELL_CLASSES.length; c++) {
+      cell.classList.remove(CELL_CLASSES[c]);
+    }
+    cell.style.removeProperty("min-width");
+  }
+}
+
+function removeDirectColgroups(
+  table: HTMLTableElement,
+  onlyPluginOwned: boolean
+): void {
+  const children = table.children;
+  for (let i = children.length - 1; i >= 0; i--) {
+    const child = children[i];
+    if (child.tagName === "COLGROUP") {
+      if (!onlyPluginOwned || child.getAttribute(COLGROUP_ATTR) === "1") {
+        table.removeChild(child);
+      }
+    }
+  }
+}
+
+function getHeaderAndBodyRows(
+  table: HTMLTableElement,
+  hasHeader: boolean
+): { headerRow: HTMLTableRowElement | null; bodyRows: HTMLTableRowElement[] } {
+  const hasThead = Boolean(table.tHead && table.tHead.rows.length > 0);
+  if (hasThead && table.tHead) {
+    const bodyRows: HTMLTableRowElement[] = [];
+    for (let s = 0; s < table.tBodies.length; s++) {
+      const tbRows = table.tBodies[s].rows;
+      for (let r = 0; r < tbRows.length; r++) {
+        bodyRows.push(tbRows[r]);
+      }
+    }
+    return { headerRow: table.tHead.rows[0] || null, bodyRows };
+  }
+
+  const allRows = table.rows;
+  if (allRows.length === 0) {
+    return { headerRow: null, bodyRows: [] };
+  }
+  const bodyRows: HTMLTableRowElement[] = [];
+  const startIdx = hasHeader ? 1 : 0;
+  for (let r = startIdx; r < allRows.length; r++) {
+    bodyRows.push(allRows[r]);
+  }
+  return { headerRow: hasHeader ? allRows[0] : null, bodyRows };
+}
+
+function isDataviewTable(table: HTMLTableElement): boolean {
+  return (
+    table.matches(".dataview.table-view-table") ||
+    Boolean(table.closest(".block-language-dataview"))
+  );
+}
+
+function ensureTwoLayerHost(table: HTMLTableElement): {
+  hostEl: HTMLElement;
+  scrollEl: HTMLElement;
+} {
+  const parent = table.parentElement;
+  if (
+    parent &&
+    parent.classList.contains("rmd-table-scroll") &&
+    parent.parentElement &&
+    parent.parentElement.classList.contains("rmd-table-host")
+  ) {
+    return { hostEl: parent.parentElement, scrollEl: parent };
+  }
+
+  if (parent && parent.classList.contains("el-table")) {
+    parent.classList.add("rmd-table-host");
+    const scrollEl = document.createElement("div");
+    scrollEl.className = "rmd-table-scroll";
+    parent.insertBefore(scrollEl, table);
+    scrollEl.appendChild(table);
+    return { hostEl: parent, scrollEl };
+  }
+
+  const hostEl = document.createElement("div");
+  hostEl.className = "rmd-table-host";
+  const scrollEl = document.createElement("div");
+  scrollEl.className = "rmd-table-scroll";
+  if (parent) {
+    parent.insertBefore(hostEl, table);
+  }
+  scrollEl.appendChild(table);
+  hostEl.appendChild(scrollEl);
+  return { hostEl, scrollEl };
+}
+
+function applySizingToTable(
+  table: HTMLTableElement,
+  result: TableSizingResult
+): void {
+  table.classList.add("rmd-sized");
+  table.classList.toggle("rmd-table-headerless", !result.hasHeader);
+  table.classList.toggle("rmd-table-spanned", result.hasSpan);
+  table.classList.toggle(
+    "rmd-table-striped",
+    result.bodyRowCount >= STRIPED_ROW_THRESHOLD
+  );
+  table.classList.toggle("rmd-table-single-col", result.colCount === 1);
+
+  table.style.setProperty("--rmd-table-min-w", `${result.tableMinWidthPx}px`);
+  if (result.colCount > 1) {
+    table.style.minWidth = `${result.tableMinWidthPx}px`;
+  } else {
+    table.style.removeProperty("min-width");
+  }
+
+  clearCellClasses(table);
+
+  if (result.hasSpan) {
+    removeDirectColgroups(table, true);
+    const ths = table.querySelectorAll("th");
+    for (let i = 0; i < ths.length && i < result.spannedHeaderFloors.length; i++) {
+      const floor = result.spannedHeaderFloors[i];
+      const th = ths[i] as HTMLElement;
+      th.style.minWidth = `${floor.minPx}px`;
+      if (floor.wrapHeader) {
+        th.classList.add("rmd-wrap-th");
+      }
+    }
+    return;
+  }
+
+  removeDirectColgroups(table, false);
+  const colgroup = document.createElement("colgroup");
+  colgroup.setAttribute(COLGROUP_ATTR, "1");
+  for (let i = 0; i < result.colSpecs.length; i++) {
+    const spec = result.colSpecs[i];
+    const col = document.createElement("col");
+    col.style.width = `${spec.widthPct}%`;
+    col.style.minWidth = `${spec.minPx}px`;
+    colgroup.appendChild(col);
+  }
+  table.insertBefore(colgroup, table.firstChild);
+
+  const { headerRow, bodyRows } = getHeaderAndBodyRows(table, result.hasHeader);
+  for (let c = 0; c < result.colSpecs.length; c++) {
+    const spec = result.colSpecs[c];
+    if (headerRow) {
+      const th = headerRow.cells[c] as HTMLElement | undefined;
+      if (th) {
+        th.style.minWidth = `${spec.minPx}px`;
+        if (spec.wrapHeader) th.classList.add("rmd-wrap-th");
+        if (spec.isNumeric) th.classList.add("rmd-col-numeric");
+      }
+    }
+    for (let r = 0; r < bodyRows.length; r++) {
+      const td = bodyRows[r].cells[c] as HTMLElement | undefined;
+      if (!td) continue;
+      if (spec.cellClass) td.classList.add(spec.cellClass);
+      if (spec.isNumeric) td.classList.add("rmd-col-numeric");
+    }
+  }
+}
+
+export class ReadingTablePipeline {
+  private readonly breakoutManager: BreakoutLayoutManager;
+  private readonly getConfig: () => EffectiveConfig;
+  private readonly registrations = new Map<HTMLTableElement, TableRegistration>();
+  private readonly dataviewObservers = new Set<MutationObserver>();
+
+  constructor(
+    breakoutManager: BreakoutLayoutManager,
+    getConfig: () => EffectiveConfig
+  ) {
+    this.breakoutManager = breakoutManager;
+    this.getConfig = getConfig;
+  }
+
+  processContainer(
+    el: HTMLElement,
+    ctx?: MarkdownPostProcessorContext,
+    force = false
+  ): void {
+    const config = this.getConfig();
+    const skipBreakout = Boolean(el.closest(".print"));
+
+    const tables = el.querySelectorAll("table");
+    for (let i = 0; i < tables.length; i++) {
+      this.processTable(tables[i] as HTMLTableElement, ctx, force, skipBreakout);
+    }
+
+    if (config.settings.includeDataviewTables) {
+      this.observePendingDataviewBlocks(el, ctx);
+    }
+  }
+
+  refreshContainer(el: HTMLElement): void {
+    this.processContainer(el, undefined, true);
+  }
+
+  refreshAll(): void {
+    const config = this.getConfig();
+    const existing = Array.from(this.registrations.keys());
+    for (let i = 0; i < existing.length; i++) {
+      const table = existing[i];
+      if (!table.isConnected) {
+        this.teardownTable(table);
+        continue;
+      }
+      if (!config.settings.enableSmartTableSizing || (isDataviewTable(table) && !config.settings.includeDataviewTables)) {
+        this.clearTable(table);
+        continue;
+      }
+      this.processTable(table, undefined, true, Boolean(table.closest(".print")));
+    }
+  }
+
+  destroy(): void {
+    this.dataviewObservers.forEach((obs) => obs.disconnect());
+    this.dataviewObservers.clear();
+
+    const tables = Array.from(this.registrations.keys());
+    for (let i = 0; i < tables.length; i++) {
+      this.teardownTable(tables[i]);
+    }
+    this.registrations.clear();
+  }
+
+  private processTable(
+    table: HTMLTableElement,
+    ctx: MarkdownPostProcessorContext | undefined,
+    force: boolean,
+    skipBreakout: boolean
+  ): void {
+    if (table.closest(HARD_EXCLUDED_TABLE_SELECTOR)) {
+      return;
+    }
+
+    const config = this.getConfig();
+    if (isDataviewTable(table) && !config.settings.includeDataviewTables) {
+      if (this.registrations.has(table)) {
+        this.clearTable(table);
+      }
+      return;
+    }
+
+    if (!config.settings.enableSmartTableSizing) {
+      if (this.registrations.has(table)) {
+        this.clearTable(table);
+      }
+      return;
+    }
+
+    const alreadyProcessed = table.getAttribute(PROCESSED_ATTR) === "1";
+    const existingReg = this.registrations.get(table);
+    if (!force && alreadyProcessed && existingReg) {
+      return;
+    }
+
+    const result = analyzeTable(table, {
+      enableNumericAutoAlign: config.settings.enableNumericAutoAlign,
+    });
+    if (!result) {
+      return;
+    }
+
+    const { hostEl, scrollEl } = ensureTwoLayerHost(table);
+    tableSizingCache.set(table, result);
+    applySizingToTable(table, result);
+    table.setAttribute(PROCESSED_ATTR, "1");
+
+    const isNested = Boolean(table.closest(NESTED_BREAKOUT_BLOCKLIST_SELECTOR));
+    let reg = existingReg;
+    if (!reg) {
+      reg = {
+        hostEl,
+        scrollEl,
+        tableEl: table,
+        paneEl: null,
+        disposeShadow: null,
+        deferredRafId: null,
+        isNested,
+        skipBreakout,
+      };
+      this.registrations.set(table, reg);
+
+      if (ctx && typeof ctx.addChild === "function") {
+        const child = new MarkdownRenderChild(hostEl);
+        child.onunload = () => {
+          this.teardownTable(table);
+        };
+        ctx.addChild(child);
+      }
+    } else {
+      reg.hostEl = hostEl;
+      reg.scrollEl = scrollEl;
+      reg.isNested = isNested;
+      reg.skipBreakout = skipBreakout;
+    }
+
+    if (!reg.disposeShadow) {
+      reg.disposeShadow = attachOverflowShadowListener(
+        hostEl,
+        scrollEl,
+        () => this.getConfig().settings.enableOverflowShadows
+      );
+    }
+
+    if (!skipBreakout) {
+      this.tryAttachBreakout(reg);
+    }
+  }
+
+  private tryAttachBreakout(reg: TableRegistration): void {
+    const paneEl = reg.hostEl.closest(".markdown-preview-view") as HTMLElement | null;
+    if (!paneEl) {
+      if (reg.deferredRafId === null) {
+        let firedSync = false;
+        const id = scheduleRaf(() => {
+          firedSync = true;
+          reg.deferredRafId = null;
+          if (this.registrations.get(reg.tableEl) === reg && reg.hostEl.isConnected) {
+            this.tryAttachBreakout(reg);
+          }
+        });
+        if (!firedSync) {
+          reg.deferredRafId = id;
+        }
+      }
+      return;
+    }
+
+    reg.paneEl = paneEl;
+    const proseEl = reg.isNested
+      ? reg.hostEl.parentElement || paneEl
+      : (reg.hostEl.closest(".markdown-preview-sizer") as HTMLElement | null) ||
+        paneEl;
+
+    this.breakoutManager.registerTarget(paneEl, {
+      targetEl: reg.hostEl,
+      proseEl,
+      viewContainerEl: paneEl,
+      pipelineMode: "reading",
+      isNested: reg.isNested,
+      getContext: () => {
+        const cfg = this.getConfig();
+        const sizing = tableSizingCache.get(reg.tableEl);
+        return {
+          desiredWidthPx: sizing ? sizing.totalIdealPx : 0,
+          tableMinWidthPx: sizing ? sizing.tableMinWidthPx : 0,
+          bodyRowCount: sizing ? sizing.bodyRowCount : 0,
+          hasSpan: sizing ? sizing.hasSpan : false,
+          firstColMinPx:
+            sizing && sizing.colSpecs[0] ? sizing.colSpecs[0].minPx : 0,
+          breakoutEnabled: cfg.breakoutEnabled,
+          stickyHeaderMode: cfg.settings.stickyHeaderMode,
+          tallMatrixRowThreshold: cfg.settings.tallMatrixRowThreshold,
+          stickyFirstColumnOnOverflow: cfg.settings.stickyFirstColumnOnOverflow,
+        };
+      },
+      onDecision: (_decision, freeze) => {
+        applyFreezeAndScrollState(reg.hostEl, reg.tableEl, freeze);
+        updateOverflowShadows(
+          reg.hostEl,
+          reg.scrollEl,
+          this.getConfig().settings.enableOverflowShadows,
+          freeze.scrollBranch
+        );
+      },
+    });
+  }
+
+  private observePendingDataviewBlocks(
+    el: HTMLElement,
+    ctx?: MarkdownPostProcessorContext
+  ): void {
+    if (typeof MutationObserver === "undefined") {
+      return;
+    }
+    const blocks = el.querySelectorAll(DATAVIEW_TABLE_SELECTOR);
+    for (let i = 0; i < blocks.length; i++) {
+      const block = blocks[i] as HTMLElement;
+      if (block.tagName === "TABLE" || block.querySelector("table")) {
+        continue;
+      }
+      const obs = new MutationObserver(() => {
+        const tables = block.querySelectorAll("table");
+        if (tables.length > 0) {
+          obs.disconnect();
+          this.dataviewObservers.delete(obs);
+          for (let t = 0; t < tables.length; t++) {
+            this.processTable(
+              tables[t] as HTMLTableElement,
+              ctx,
+              false,
+              Boolean(block.closest(".print"))
+            );
+          }
+        }
+      });
+      obs.observe(block, { childList: true, subtree: true });
+      this.dataviewObservers.add(obs);
+
+      if (ctx && typeof ctx.addChild === "function") {
+        const child = new MarkdownRenderChild(block);
+        child.onunload = () => {
+          obs.disconnect();
+          this.dataviewObservers.delete(obs);
+        };
+        ctx.addChild(child);
+      }
+    }
+  }
+
+  private clearTable(table: HTMLTableElement): void {
+    this.teardownTable(table);
+    table.classList.remove(
+      "rmd-sized",
+      "rmd-table-headerless",
+      "rmd-table-spanned",
+      "rmd-table-striped",
+      "rmd-table-single-col"
+    );
+    table.removeAttribute(PROCESSED_ATTR);
+    table.style.removeProperty("min-width");
+    table.style.removeProperty("--rmd-table-min-w");
+    removeDirectColgroups(table, true);
+    clearCellClasses(table);
+    tableSizingCache.delete(table);
+  }
+
+  private teardownTable(table: HTMLTableElement): void {
+    const reg = this.registrations.get(table);
+    if (!reg) return;
+
+    if (reg.deferredRafId !== null) {
+      cancelRaf(reg.deferredRafId);
+      reg.deferredRafId = null;
+    }
+    if (reg.disposeShadow) {
+      reg.disposeShadow();
+      reg.disposeShadow = null;
+    }
+    if (reg.paneEl) {
+      this.breakoutManager.unregisterTarget(reg.paneEl, reg.hostEl);
+      reg.paneEl = null;
+    }
+    reg.hostEl.classList.remove(
+      "rmd-scroll-none",
+      "rmd-scroll-x",
+      "rmd-scroll-2d",
+      "rmd-sticky-head",
+      "rmd-has-sticky-col"
+    );
+    reg.hostEl.style.removeProperty("--rmd-sticky-col-w");
+    this.registrations.delete(table);
+  }
+}

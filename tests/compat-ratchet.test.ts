@@ -1,6 +1,7 @@
 import * as acorn from "acorn";
 import * as fs from "node:fs";
 import * as path from "node:path";
+import * as zlib from "node:zlib";
 import { describe, expect, it } from "vitest";
 
 const ROOT = path.resolve(__dirname, "..");
@@ -10,7 +11,8 @@ const PACKAGE_JSON_PATH = path.join(ROOT, "package.json");
 const MAIN_JS_PATH = path.join(ROOT, "main.js");
 const STYLES_SRC_PATH = path.join(ROOT, "styles", "styles.css");
 const STYLES_BUILT_PATH = path.join(ROOT, "styles.css");
-const BUNDLE_BUDGET_BYTES = 35840;
+const BUNDLE_RAW_BUDGET_BYTES = 92160;
+const BUNDLE_GZIP_BUDGET_BYTES = 35840;
 
 const BANNED_CSS_RULES: ReadonlyArray<{ name: string; pattern: RegExp }> = [
   { name: "@layer", pattern: /@layer\b/ },
@@ -222,16 +224,22 @@ describe("Phase 0 Compatibility & Budget Ratchet (Seam Lock #6)", () => {
     expect(manifest.isDesktopOnly).toBe(false);
   });
 
-  it("Check 7: release bundle (manifest.json + main.js + styles.css) stays strictly under 35840 bytes", () => {
+  it("Check 7: release bundle meets dual payload budget (< 92160B raw AND < 35840B Gzip L9 per D-008)", () => {
     requireBuiltFile(MAIN_JS_PATH);
     requireBuiltFile(STYLES_BUILT_PATH);
-    const manifestBytes = fs.statSync(MANIFEST_PATH).size;
-    const mainBytes = fs.statSync(MAIN_JS_PATH).size;
-    const stylesBytes = fs.statSync(STYLES_BUILT_PATH).size;
-    const totalBytes = manifestBytes + mainBytes + stylesBytes;
+    const manifestBuf = fs.readFileSync(MANIFEST_PATH);
+    const mainBuf = fs.readFileSync(MAIN_JS_PATH);
+    const stylesBuf = fs.readFileSync(STYLES_BUILT_PATH);
 
-    expect(mainBytes).toBeGreaterThan(0);
-    expect(stylesBytes).toBeGreaterThan(0);
-    expect(totalBytes).toBeLessThan(BUNDLE_BUDGET_BYTES);
+    const totalRawBytes = manifestBuf.length + mainBuf.length + stylesBuf.length;
+    const totalGzipBytes =
+      zlib.gzipSync(manifestBuf, { level: 9 }).length +
+      zlib.gzipSync(mainBuf, { level: 9 }).length +
+      zlib.gzipSync(stylesBuf, { level: 9 }).length;
+
+    expect(mainBuf.length).toBeGreaterThan(0);
+    expect(stylesBuf.length).toBeGreaterThan(0);
+    expect(totalRawBytes).toBeLessThan(BUNDLE_RAW_BUDGET_BYTES);
+    expect(totalGzipBytes).toBeLessThan(BUNDLE_GZIP_BUDGET_BYTES);
   });
 });

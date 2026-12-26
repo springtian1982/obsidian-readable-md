@@ -1,0 +1,489 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Obsidian Readable MD — Phase 1 Smart Tables Visual Matrix</title>
+  <link rel="stylesheet" href="./obsidian-base.css" />
+  <style>
+    /* Minimal fixture helpers strictly for non-plugin DOM contexts */
+    .hover-popover {
+      margin: 16px 0;
+      padding: 12px 14px;
+      border: 1px solid var(--background-modifier-border);
+      border-radius: 8px;
+      background: var(--background-primary);
+      max-width: 420px;
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.08);
+    }
+    .rmd-fixture-badge {
+      display: inline-block;
+      font-size: 11px;
+      color: var(--text-faint);
+      margin-bottom: 4px;
+    }
+    .cm-table-widget .cm-editor {
+      display: block;
+    }
+    .cm-table-widget .cm-content {
+      max-width: none !important;
+      margin: 0 !important;
+      width: auto !important;
+    }
+    .cm-table-widget .cm-line[contenteditable="true"] {
+      outline: none;
+      min-height: 1.4em;
+      margin: 0;
+    }
+    .cm-table-widget td:focus-within,
+    .cm-table-widget th:focus-within {
+      outline: 2px solid var(--interactive-accent);
+      outline-offset: -2px;
+    }
+  </style>
+</head>
+<body class="theme-light">
+  <div class="workspace">
+    <div class="workspace-split">
+      <!-- Primary Leaf: Reading View -->
+      <div class="workspace-leaf" id="leaf-reading">
+        <div class="workspace-leaf-content" data-type="markdown">
+          <div class="view-header">
+            <span class="view-header-title">Phase1-智能表格全矩阵基准.md</span>
+            <span>阅读视图 · T1–T5</span>
+          </div>
+          <div class="view-content">
+            <div class="markdown-reading-view">
+              <div class="markdown-preview-view markdown-rendered is-readable-line-width" id="preview-pane">
+                <div class="markdown-preview-sizer markdown-preview-section" id="preview-sizer">
+                  <div class="mod-header">
+                    <div class="inline-title">Phase 1 智能表格与 4K 对称破栏矩阵</div>
+                  </div>
+
+                  <!-- QC-05 Narrow 3-col table -->
+                  <h2>一、窄表约束（QC-05）</h2>
+                  <p>窄表严格保持正文列宽 <code>--file-line-width: 700px</code>，绝不无谓扩张。</p>
+                  <div class="el-table" id="narrow-3col-wrap">
+                    <table id="narrow-3col-table">
+                      <thead>
+                        <tr><th>阶段</th><th>状态</th><th>负责人</th></tr>
+                      </thead>
+                      <tbody>
+                        <tr><td>Phase 0</td><td>已完成</td><td>基础底座</td></tr>
+                        <tr><td>Phase 1</td><td>验证中</td><td>智能表格</td></tr>
+                        <tr><td>Phase 2</td><td>规划中</td><td>阅读增强</td></tr>
+                      </tbody>
+                    </table>
+                  </div>
+
+                  <!-- QC-05 Wide 7-col table -->
+                  <h2>二、宽幅 CJK 混合表（QC-05 / QC-03）</h2>
+                  <div class="el-table" id="code-wrap-host">
+                    <table id="code-wrap-table">
+                      <thead>
+                        <tr>
+                          <th>模块</th>
+                          <th>阶段</th>
+                          <th>配置标识契约</th>
+                          <th>核心职责说明</th>
+                          <th>状态</th>
+                          <th>耗时</th>
+                          <th>覆盖率</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        <tr>
+                          <td>破栏引擎</td>
+                          <td>P1</td>
+                          <td><code>obsidian_readable_md_breakout_layout_engine_config_v1</code></td>
+                          <td>基于整数像素对称扩展宽表，保持中心轴严格共线且零模糊</td>
+                          <td>就绪</td>
+                          <td>0.8 ms</td>
+                          <td>99.1%</td>
+                        </tr>
+                        <tr>
+                          <td>列宽估算</td>
+                          <td>P1</td>
+                          <td><code>smart_table_sizer_p85_nearest_rank_v1</code></td>
+                          <td>CJK 1.85 倍视觉权重，长代码词自动抬升最小宽度防止挤压中文列</td>
+                          <td>就绪</td>
+                          <td>1.2 ms</td>
+                          <td>98.4%</td>
+                        </tr>
+                        <tr>
+                          <td>二维冻结</td>
+                          <td>P1</td>
+                          <td><code>freeze_scroll_sticky_branch_resolver</code></td>
+                          <td>三分支状态机与单边边框，彻底规避 Chromium 吸顶丢线问题</td>
+                          <td>就绪</td>
+                          <td>0.3 ms</td>
+                          <td>97.6%</td>
+                        </tr>
+                        <tr>
+                          <td>设备隔离</td>
+                          <td>P0</td>
+                          <td><code>readable-md:device-profile</code></td>
+                          <td>本机屏幕参数独立持久化，确保 4K 宽屏不会通过同步覆盖墨水屏</td>
+                          <td>完成</td>
+                          <td>0.2 ms</td>
+                          <td>100.0%</td>
+                        </tr>
+                      </tbody>
+                    </table>
+                  </div>
+
+                  <!-- QC-04 25-row P85 Anti-Outlier Table -->
+                  <h2>三、CJK P85 抗异常值（QC-04）</h2>
+                  <div class="el-table" id="p85-host">
+                    <table id="p85-outlier-table">
+                      <thead>
+                        <tr><th>编号</th><th>标签</th><th>常规短描述</th><th>结果</th></tr>
+                      </thead>
+                      <tbody id="p85-tbody"></tbody>
+                    </table>
+                  </div>
+
+                  <!-- QC-06 Horizontal Scroll (<18 rows, wide 13-col -> .rmd-scroll-x) -->
+                  <h2>四、横向溢出渐隐阴影（QC-06 · scroll-x）</h2>
+                  <div class="el-table" id="scrollx-host">
+                    <table id="scrollx-table">
+                      <thead>
+                        <tr>
+                          <th>任务ID</th><th>所属阶段</th><th>模块名称</th><th>目标平台</th><th>核心策略与权衡</th>
+                          <th>边界约束说明</th><th>预算开销</th><th>实测耗时</th><th>回归风险</th><th>关联契约</th><th>检查项</th><th>回滚方案</th><th>验收结论</th>
+                        </tr>
+                      </thead>
+                      <tbody id="scrollx-tbody"></tbody>
+                    </table>
+                  </div>
+
+                  <!-- QC-01 24-row x 9-col 2D Sticky Freeze Matrix -->
+                  <h2>五、24×9 二维冻结矩阵（QC-01 / QC-06）</h2>
+                  <div class="el-table" id="matrix-24x9-host">
+                    <table id="matrix-24x9">
+                      <thead>
+                        <tr>
+                          <th>模块编号</th><th>核心组件名称</th><th>架构分层</th><th>主要职责描述</th><th>依赖契约接口</th>
+                          <th>目标平台基线</th><th>平均延迟</th><th>覆盖率</th><th>验收状态</th>
+                        </tr>
+                      </thead>
+                      <tbody id="matrix-24x9-tbody"></tbody>
+                    </table>
+                  </div>
+
+                  <!-- QC-13 14-col x 30-row 4K Mega Matrix -->
+                  <h2>六、4K 超宽 14×30 矩阵（QC-13）</h2>
+                  <div class="el-table" id="matrix-14x30-host">
+                    <table id="matrix-14x30">
+                      <thead>
+                        <tr>
+                          <th>编号</th><th>领域</th><th>组件</th><th>分层</th><th>视图管线</th>
+                          <th>主算法特征</th><th>兼容基线</th><th>边距规则</th><th>滚动模式</th>
+                          <th>阴影策略</th><th>数值对齐</th><th>延迟</th><th>内存</th><th>状态</th>
+                        </tr>
+                      </thead>
+                      <tbody id="matrix-14x30-tbody"></tbody>
+                    </table>
+                  </div>
+
+                  <!-- QC-12 KaTeX + Image + Tabular Numeric Auto-Align -->
+                  <h2>七、KaTeX 公式、图片与数值对齐（QC-12）</h2>
+                  <div class="el-table" id="katex-num-host">
+                    <table id="katex-num-table">
+                      <thead>
+                        <tr>
+                          <th>指标名称</th>
+                          <th>数学表达式</th>
+                          <th>缩略图</th>
+                          <th style="text-align: center;">居中列</th>
+                          <th>金额</th>
+                          <th>百分比</th>
+                          <th>耗时</th>
+                          <th>版本</th>
+                          <th>IP 地址</th>
+                          <th>日期</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        <tr>
+                          <td>核心损失</td>
+                          <td><span class="katex"><span class="katex-mathml"><math><mrow><mi>L</mi><mo>=</mo><mfrac><mn>1</mn><mi>N</mi></mfrac><munderover><mo>∑</mo><mrow><mi>i</mi><mo>=</mo><mn>1</mn></mrow><mi>N</mi></munderover><msub><mi>w</mi><mi>i</mi></msub><msup><mrow><mo>(</mo><msub><mi>y</mi><mi>i</mi></msub><mo>−</mo><msub><mover><mi>y</mi><mo>^</mo></mover><mi>i</mi></msub><mo>)</mo></mrow><mn>2</mn></msup><mo>+</mo><mi>λ</mi><mo>∥</mo><mi>θ</mi><msubsup><mo>∥</mo><mn>2</mn><mn>2</mn></msubsup></mrow></math></span><span class="katex-html" aria-hidden="true">L = (1/N) Σ wᵢ(yᵢ−ŷᵢ)²</span></span></td>
+                          <td><img width="120" height="36" alt="chart" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='36'%3E%3Crect width='120' height='36' rx='4' fill='%23e9f1fa' stroke='%231f4f82'/%3E%3Cpolyline points='8,28 32,16 58,22 86,8 112,14' fill='none' stroke='%231f4f82' stroke-width='2'/%3E%3C/svg%3E" /></td>
+                          <td style="text-align: center;">左中右</td>
+                          <td>¥12,450.50</td>
+                          <td>98.4%</td>
+                          <td>1.2 ms</td>
+                          <td>1.13.0</td>
+                          <td>127.0.0.1</td>
+                          <td>2026-12-26</td>
+                        </tr>
+                        <tr>
+                          <td>对比基线</td>
+                          <td><span class="katex"><span class="katex-mathml"><math><mrow><mi>Δ</mi><mo>=</mo><mo>⌊</mo><mo>min</mo><mo>(</mo><msub><mi>Δ</mi><mi>L</mi></msub><mo>,</mo><msub><mi>Δ</mi><mi>R</mi></msub><mo>)</mo><mo>⌋</mo></mrow></math></span><span class="katex-html" aria-hidden="true">Δ = ⌊min(ΔL, ΔR)⌋</span></span></td>
+                          <td><img width="120" height="36" alt="bar" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='36'%3E%3Crect width='120' height='36' rx='4' fill='%23d4f3df' stroke='%23137a3a'/%3E%3Crect x='14' y='18' width='18' height='12' fill='%23137a3a'/%3E%3Crect x='46' y='10' width='18' height='20' fill='%23137a3a'/%3E%3Crect x='78' y='6' width='18' height='24' fill='%23137a3a'/%3E%3C/svg%3E" /></td>
+                          <td style="text-align: center;">保持</td>
+                          <td>¥8,320.00</td>
+                          <td>94.2%</td>
+                          <td>2.8 ms</td>
+                          <td>1.16.0</td>
+                          <td>192.168.1.1</td>
+                          <td>2026-12-25</td>
+                        </tr>
+                        <tr>
+                          <td>回归阈值</td>
+                          <td><span class="katex"><span class="katex-mathml"><math><mrow><mi>P</mi><mo>(</mo><mn>85</mn><mo>)</mo><mo>≤</mo><mn>24</mn></mrow></math></span><span class="katex-html" aria-hidden="true">P85 ≤ 24</span></span></td>
+                          <td><img width="120" height="36" alt="ok" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='36'%3E%3Crect width='120' height='36' rx='4' fill='%23ffe5c2' stroke='%23c96a00'/%3E%3Cline x1='10' y1='22' x2='110' y2='10' stroke='%23c96a00' stroke-width='2'/%3E%3C/svg%3E" /></td>
+                          <td style="text-align: center;">居中</td>
+                          <td>¥1,080.00</td>
+                          <td>100.0%</td>
+                          <td>0.4 ms</td>
+                          <td>1.5.0</td>
+                          <td>10.0.0.1</td>
+                          <td>2026-12-20</td>
+                        </tr>
+                      </tbody>
+                    </table>
+                  </div>
+
+                  <!-- Headerless Table & Single-Col Mobile Table -->
+                  <h2>八、无表头表格与单列表格</h2>
+                  <div class="el-table" id="headerless-host">
+                    <table id="headerless-table">
+                      <tbody>
+                        <tr><td>键 A</td><td>无 thead 表头行必须保留完整顶部边框</td></tr>
+                        <tr><td>键 B</td><td>Chromium 85 无 :has() 选择器兼容</td></tr>
+                      </tbody>
+                    </table>
+                  </div>
+                  <div class="el-table" id="single-col-host">
+                    <table id="single-col-table">
+                      <thead><tr><th>移动端单列表格宽约束校验</th></tr></thead>
+                      <tbody>
+                        <tr><td>这一行包含足够长的中文内容，但在 390px 移动端视口下必须被严格限制在 360px 以内或 100% 容器宽度内，绝不引发整页横向滚动。</td></tr>
+                      </tbody>
+                    </table>
+                  </div>
+
+                  <!-- QC-11 Nested Context Isolation -->
+                  <h2>九、嵌套上下文隔离与排除视图（QC-11）</h2>
+                  <div class="callout" id="nested-callout">
+                    <div class="callout-title">Callout 内嵌套宽表（禁止破栏）</div>
+                    <div class="el-table">
+                      <table id="callout-nested-table">
+                        <thead>
+                          <tr><th>列1</th><th>列2</th><th>列3</th><th>列4</th><th>列5</th><th>列6</th></tr>
+                        </thead>
+                        <tbody>
+                          <tr><td>嵌套表</td><td>必须在标注块</td><td>边界内横向滚动</td><td>绝不可产生</td><td>负外边距破栏</td><td>溢父容器</td></tr>
+                        </tbody>
+                      </table>
+                    </div>
+                  </div>
+                  <blockquote id="nested-quote">
+                    <div class="el-table">
+                      <table id="quote-nested-table">
+                        <thead><tr><th>引用块列1</th><th>列2</th><th>列3</th><th>列4</th><th>列5</th></tr></thead>
+                        <tbody><tr><td>隔离</td><td>禁止破栏</td><td>保持父级宽度</td><td>安全滚动</td><td>零溢出</td></tr></tbody>
+                      </table>
+                    </div>
+                  </blockquote>
+                  <ul id="nested-list">
+                    <li>列表内嵌套表格：
+                      <div class="el-table">
+                        <table id="list-nested-table">
+                          <thead><tr><th>列表列1</th><th>列2</th><th>列3</th><th>列4</th></tr></thead>
+                          <tbody><tr><td>隔离</td><td>不破栏</td><td>父宽约束</td><td>正常</td></tr></tbody>
+                        </table>
+                      </div>
+                    </li>
+                  </ul>
+                  <div class="hover-popover" id="nested-popover">
+                    <span class="rmd-fixture-badge">hover-popover</span>
+                    <div class="el-table">
+                      <table id="popover-nested-table">
+                        <thead><tr><th>浮窗列1</th><th>列2</th><th>列3</th><th>列4</th></tr></thead>
+                        <tbody><tr><td>浮窗内</td><td>禁止破栏</td><td>独立滚动</td><td>正常</td></tr></tbody>
+                      </table>
+                    </div>
+                  </div>
+
+                  <div class="bases-view" id="bases-excluded">
+                    <table id="bases-table">
+                      <thead><tr><th>Bases Col</th><th>Value</th></tr></thead>
+                      <tbody><tr><td>Hard excluded</td><td>Must never be touched</td></tr></tbody>
+                    </table>
+                  </div>
+                  <div class="block-language-dataview" id="dv-excluded">
+                    <table class="dataview table-view-table" id="dv-table">
+                      <thead><tr><th>File</th><th>Status</th></tr></thead>
+                      <tbody><tr><td>alpha.md</td><td>default-excluded</td></tr></tbody>
+                    </table>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Secondary Leaf: CM6 Live Preview (QC-02 / VP-4K-SPLIT) -->
+      <div class="workspace-leaf is-hidden" id="leaf-lp">
+        <div class="workspace-leaf-content" data-type="markdown">
+          <div class="view-header">
+            <span class="view-header-title">Phase1-实时预览表格编辑器.md</span>
+            <span>CM6 Live Preview · QC-02</span>
+          </div>
+          <div class="view-content">
+            <div class="markdown-source-view mod-cm6 is-live-preview is-readable-line-width" id="lp-pane">
+              <div class="cm-editor">
+                <div class="cm-scroller" id="lp-scroller">
+                  <div class="cm-sizer">
+                    <div class="cm-gutters" id="lp-gutters">
+                      <div>1</div><div>2</div><div>3</div><div>4</div><div>5</div>
+                      <div>6</div><div>7</div><div>8</div><div>9</div><div>10</div>
+                      <div>11</div><div>12</div><div>13</div><div>14</div><div>15</div>
+                    </div>
+                    <div class="cm-contentContainer">
+                      <div class="cm-content" id="lp-content">
+                        <div class="cm-line">## CM6 实时预览无损表格破栏校验</div>
+                        <div class="cm-line">行号槽位 56px 左侧必须留出 >= 16px 呼吸间距，且编辑态锁定列宽零抖动。</div>
+                        <div class="cm-embed-block markdown-rendered cm-table-widget" id="lp-table-widget" contenteditable="false">
+                          <div class="table-wrapper">
+                            <table class="table-editor" id="lp-table">
+                              <thead>
+                                <tr>
+                                  <th><div class="table-cell-wrapper"><div class="cm-editor"><div class="cm-content"><div class="cm-line" contenteditable="true">模块名称</div></div></div></div></th>
+                                  <th><div class="table-cell-wrapper"><div class="cm-editor"><div class="cm-content"><div class="cm-line" contenteditable="true">核心算法与职责描述</div></div></div></div></th>
+                                  <th><div class="table-cell-wrapper"><div class="cm-editor"><div class="cm-content"><div class="cm-line" contenteditable="true">配置标识契约</div></div></div></div></th>
+                                  <th><div class="table-cell-wrapper"><div class="cm-editor"><div class="cm-content"><div class="cm-line" contenteditable="true">作用域</div></div></div></div></th>
+                                  <th><div class="table-cell-wrapper"><div class="cm-editor"><div class="cm-content"><div class="cm-line" contenteditable="true">耗时</div></div></div></div></th>
+                                  <th><div class="table-cell-wrapper"><div class="cm-editor"><div class="cm-content"><div class="cm-line" contenteditable="true">覆盖率</div></div></div></div></th>
+                                </tr>
+                              </thead>
+                              <tbody>
+                                <tr>
+                                  <td><div class="table-cell-wrapper"><div class="cm-editor"><div class="cm-content"><div class="cm-line" contenteditable="true">智能列宽</div></div></div></div></td>
+                                  <td><div class="table-cell-wrapper"><div class="cm-editor"><div class="cm-content"><div class="cm-line" contenteditable="true">四档权重分配与 CJK 1.85 倍视觉估算</div></div></div></div></td>
+                                  <td><div class="table-cell-wrapper"><div class="cm-editor"><div class="cm-content"><div class="cm-line" contenteditable="true">smart_table_sizer_core_v1</div></div></div></div></td>
+                                  <td><div class="table-cell-wrapper"><div class="cm-editor"><div class="cm-content"><div class="cm-line" contenteditable="true">全库同步</div></div></div></div></td>
+                                  <td><div class="table-cell-wrapper"><div class="cm-editor"><div class="cm-content"><div class="cm-line" contenteditable="true">0.8 ms</div></div></div></div></td>
+                                  <td><div class="table-cell-wrapper"><div class="cm-editor"><div class="cm-content"><div class="cm-line" contenteditable="true">98.4%</div></div></div></div></td>
+                                </tr>
+                                <tr>
+                                  <td><div class="table-cell-wrapper"><div class="cm-editor"><div class="cm-content"><div class="cm-line" contenteditable="true" id="lp-edit-cell">破栏引擎</div></div></div></div></td>
+                                  <td><div class="table-cell-wrapper"><div class="cm-editor"><div class="cm-content"><div class="cm-line" contenteditable="true">4K 整数像素对称扩展与分屏防溢出</div></div></div></div></td>
+                                  <td><div class="table-cell-wrapper"><div class="cm-editor"><div class="cm-content"><div class="cm-line" contenteditable="true">breakout_layout_engine_v1</div></div></div></div></td>
+                                  <td><div class="table-cell-wrapper"><div class="cm-editor"><div class="cm-content"><div class="cm-line" contenteditable="true">本机覆盖</div></div></div></div></td>
+                                  <td><div class="table-cell-wrapper"><div class="cm-editor"><div class="cm-content"><div class="cm-line" contenteditable="true">0.4 ms</div></div></div></div></td>
+                                  <td><div class="table-cell-wrapper"><div class="cm-editor"><div class="cm-content"><div class="cm-line" contenteditable="true">99.2%</div></div></div></div></td>
+                                </tr>
+                                <tr>
+                                  <td><div class="table-cell-wrapper"><div class="cm-editor"><div class="cm-content"><div class="cm-line" contenteditable="true">无损监听</div></div></div></div></td>
+                                  <td><div class="table-cell-wrapper"><div class="cm-editor"><div class="cm-content"><div class="cm-line" contenteditable="true">禁止包裹 DOM 或注入 colgroup，聚焦期间冻结</div></div></div></div></td>
+                                  <td><div class="table-cell-wrapper"><div class="cm-editor"><div class="cm-content"><div class="cm-line" contenteditable="true">live_preview_pipeline_v1</div></div></div></div></td>
+                                  <td><div class="table-cell-wrapper"><div class="cm-editor"><div class="cm-content"><div class="cm-line" contenteditable="true">全库同步</div></div></div></div></td>
+                                  <td><div class="table-cell-wrapper"><div class="cm-editor"><div class="cm-content"><div class="cm-line" contenteditable="true">0.2 ms</div></div></div></div></td>
+                                  <td><div class="table-cell-wrapper"><div class="cm-editor"><div class="cm-content"><div class="cm-line" contenteditable="true">100.0%</div></div></div></div></td>
+                                </tr>
+                              </tbody>
+                            </table>
+                          </div>
+                          <div class="table-col-btn" title="添加列">+</div>
+                          <div class="table-row-btn" title="添加行">+</div>
+                          <div class="table-col-drag-handle"></div>
+                          <div class="table-row-drag-handle"></div>
+                        </div>
+                        <div class="cm-line">编辑态后续正文仍严格居中于阅读列宽。</div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function populateTables() {
+      // QC-04: 25 rows — 24 short rows + 1 extreme 140-char outlier
+      var p85Body = document.getElementById("p85-tbody");
+      for (var i = 1; i <= 25; i++) {
+        var tr = document.createElement("tr");
+        var desc = i === 12
+          ? "这是一条故意构造的极长异常值样本记录用于验证 P85 近秩分位数是否彻底忽略单行超长文本而不挤压前面短中文表头与状态标签列，确保正常阅读视野下二十四行短记录依旧紧凑整洁且绝不出现一字一行竖排塌缩的经典排版退化故障，持续追加中文填充字符以达到一百四十字符长度阈值测试。"
+          : "常规短业务说明文本";
+        tr.innerHTML =
+          "<td>R" + (i < 10 ? "0" + i : i) + "</td>" +
+          "<td>正常</td>" +
+          "<td>" + desc + "</td>" +
+          "<td>" + (i % 2 === 0 ? "通过" : "就绪") + "</td>";
+        p85Body.appendChild(tr);
+      }
+
+      // QC-06: 10 rows (< 18) x 13 cols -> .rmd-scroll-x
+      var sxBody = document.getElementById("scrollx-tbody");
+      for (var r = 1; r <= 10; r++) {
+        var sxTr = document.createElement("tr");
+        sxTr.innerHTML =
+          "<td>T-" + (100 + r) + "</td>" +
+          "<td>Phase 1</td>" +
+          "<td>横向滚动模块" + r + "</td>" +
+          "<td>Desktop / 4K</td>" +
+          "<td>仅横向滚动不触发 75vh 纵向裁切陷阱</td>" +
+          "<td>阴影锚定于非滚动外层宿主右侧与左侧边缘</td>" +
+          "<td>35 KB</td>" +
+          "<td>" + (0.4 + r * 0.1).toFixed(1) + " ms</td>" +
+          "<td>低风险</td>" +
+          "<td><code>rmd_scroll_x_contract_v1</code></td>" +
+          "<td>QC-06</td>" +
+          "<td>禁用破栏开关</td>" +
+          "<td>通过</td>";
+        sxBody.appendChild(sxTr);
+      }
+
+      // QC-01: 24 rows (>= 18) x 9 cols -> .rmd-scroll-2d + sticky corner
+      var m24Body = document.getElementById("matrix-24x9-tbody");
+      var layers = ["核心纯函数", "存储适配层", "阅读态管线", "实时预览层"];
+      for (var m = 1; m <= 24; m++) {
+        var mTr = document.createElement("tr");
+        mTr.innerHTML =
+          "<td>M-" + (m < 10 ? "0" + m : m) + "</td>" +
+          "<td>表格排版单元 " + m + "</td>" +
+          "<td>" + layers[m % layers.length] + "</td>" +
+          "<td>负责 CJK 列宽测量、整数像素对称破栏及二维吸顶冻结边框一致性</td>" +
+          "<td><code>rmd_contract_node_" + m + "_v1</code></td>" +
+          "<td>v1.16.x / Chr 85</td>" +
+          "<td>" + (0.2 + (m % 7) * 0.15).toFixed(2) + " ms</td>" +
+          "<td>" + (95.0 + (m % 5)).toFixed(1) + "%</td>" +
+          "<td>就绪</td>";
+        m24Body.appendChild(mTr);
+      }
+
+      // QC-13: 30 rows x 14 cols -> 4K ultra-wide matrix (~2900px)
+      var m14Body = document.getElementById("matrix-14x30-tbody");
+      for (var k = 1; k <= 30; k++) {
+        var kTr = document.createElement("tr");
+        kTr.innerHTML =
+          "<td>W-" + (k < 10 ? "0" + k : k) + "</td>" +
+          "<td>桌面 4K</td>" +
+          "<td>超宽矩阵组件 " + k + "</td>" +
+          "<td>核心引擎</td>" +
+          "<td>双管线</td>" +
+          "<td>CJK P85 四档权重自适应与长标识防挤</td>" +
+          "<td>Obsidian v1.16.x</td>" +
+          "<td>整数 deltaPx 对称</td>" +
+          "<td>二维冻结 75vh</td>" +
+          "<td>首列右沿渐隐</td>" +
+          "<td>等宽右对齐</td>" +
+          "<td>" + (0.5 + (k % 9) * 0.1).toFixed(1) + " ms</td>" +
+          "<td>" + (12 + (k % 8)) + " KB</td>" +
+          "<td>通过</td>";
+        m14Body.appendChild(kTr);
+      }
+    })();
+  </script>
+</body>
+</html>

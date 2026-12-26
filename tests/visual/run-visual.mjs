@@ -12,6 +12,7 @@ import * as path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { launchChromium } from "./chromium-launcher.mjs";
 import { captureDenseCrop } from "./crop-helper.mjs";
+import { runPhase1Visual } from "./phase1-visual.mjs";
 import { VIEWPORT_BY_ID, VIEWPORT_PROFILES } from "./viewports.mjs";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -389,14 +390,16 @@ async function main() {
   const { browser, executablePath } = await launchChromium();
   try {
     const phase0Results = await runPhase0Smoke(browser);
+    const phase1Results = await runPhase1Visual(browser, OUT_DIR);
     console.log(
       JSON.stringify(
         {
-          suite: "phase-0-visual-smoke",
+          suite: "cumulative-visual-gate",
           chromium: executablePath,
           profilesVerified: VIEWPORT_PROFILES.length,
           outDir: OUT_DIR,
-          results: phase0Results,
+          phase0: phase0Results,
+          phase1: phase1Results,
         },
         null,
         2

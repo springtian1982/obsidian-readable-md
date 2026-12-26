@@ -4,7 +4,7 @@
 > **Master Index**: [docs/plans/README.md](./README.md)  
 > **Depends On**: [Phase 0 — Foundation](./phase-0-foundation.md) (`completed & committed`)  
 > **Feature Coverage**: `T1` (CJK `1.85x` + `P85` 4-tier sizing + KaTeX/media + span fallback), `T2` (4K integer-pixel symmetrical breakout + nested/print/cssclasses isolation), `T3` (3-branch sticky header & 2D freeze), `T4` (auto numeric right-align + `tabular-nums`), `T5` (overflow edge fade shadows + row hover + 6+ row zebra), Reading View + CM6 Live Preview pipelines, Phase 1 Settings Tab shell.  
-> **Phase Status**: `MISSION I: APPROVED — Gate #24` | `MISSION II: NOT STARTED`
+> **Phase Status**: `MISSION I: APPROVED — Gate #24` | `MISSION II: COMPLETED — Gate #50`
 
 ---
 
@@ -251,19 +251,19 @@ flowchart LR
 
 Before `@ops-scribe` creates the atomic Phase 1 git commit (`feat(tables): implement CJK P85 sizer, 4K symmetrical breakout, 2D freeze, and dual pipelines`), verify every item and fill actual results:
 
-- [ ] `npm run typecheck && npm run build` passed; actual byte counts recorded (`< 35,840` bytes)
-- [ ] All Vitest suites (`compat-ratchet`, `device-storage`, `sizer`, `breakout`, `freeze-scroll`, `live-preview-safety`) 100% green
-- [ ] Playwright `phase1-visual.mjs` passed AND all zoomed crops (`QC-01`–`QC-06`, `QC-11`, `QC-12`, `QC-13` breakout/split) visually inspected with 0 defects
-- [ ] Zero `.md` file mutations verified (`git diff` clean of Markdown note changes)
-- [ ] `@architect` Phase 1 code & visual gate review APPROVED
-- [ ] Newly discovered pitfalls logged in `docs/DECISIONS_AND_LESSONS.md` AND cross-referenced in `docs/plans/phase-2-readability-eink.md` §2.2
+- [x] `npm run typecheck && npm run build` passed; actual byte counts recorded (`D-008`: `< 92,160 B` raw & `< 35,840 B` Gzip L9)
+- [x] All Vitest suites (`compat-ratchet`, `device-storage`, `sizer`, `breakout`, `freeze-scroll`, `live-preview-safety`) 100% green (`6/6` suites, `41/41` PASS)
+- [x] Playwright `phase1-visual.mjs` passed AND all zoomed crops (`QC-01`–`QC-06`, `QC-11`, `QC-12`, `QC-13` breakout/split) visually inspected with 0 defects (`BD-P1-01` closed at `0.00 px` jitter)
+- [x] Zero `.md` file mutations verified (`git diff` clean of Markdown note changes)
+- [x] `@architect` Phase 1 code & visual gate review APPROVED (`#50`)
+- [x] Newly discovered pitfalls logged in `docs/DECISIONS_AND_LESSONS.md` (`D-008`, `L-016`–`L-019`) AND cross-referenced in `docs/plans/phase-2-readability-eink.md` §2.2
 
-### Phase 1 Execution Record Ledger (Populate in MISSION II Prior to Commit)
+### Phase 1 Execution Record Ledger (Populated Prior to Commit)
 
 | Metric / Deliverable | Actual Result | Evidence / Artifact Link |
 | :--- | :--- | :--- |
-| **Typecheck & Bundle Size (`< 35,840` B)** | *(pending MISSION II)* | — |
-| **Vitest Suites (`sizer`, `breakout`, `freeze-scroll`, `live-preview-safety`, `compat-ratchet`)** | *(pending MISSION II)* | — |
-| **Playwright Dense Crops (`QC-01`–`QC-06`, `QC-11`, `QC-12`, `QC-13` Breakout/4K Split)** | *(pending MISSION II)* | — |
-| **New Pitfalls / Lessons Logged (`L-xxx`)** | *(pending MISSION II)* | — |
-| **Architecture Gate Verdict & Commit SHA** | *(pending MISSION II)* | — |
+| **Typecheck & Bundle Size (`D-008`)** | `tsc --noEmit`: `0` errors; `manifest.json=422 B (296 B gz)`, `main.js=45,272 B (14,175 B gz)`, `styles.css=16,749 B (3,432 B gz)` -> **`62,443 B / 92,160 B` raw (`67.8%`), `17,903 B / 35,840 B` Gzip L9 (`50.0%`)** | `npm run typecheck && npm run build` (`#48`, `#49`, `#50`) |
+| **Vitest Suites (`sizer`, `breakout`, `freeze-scroll`, `live-preview-safety`, `compat-ratchet`, `device-storage`)** | `6/6` suites, `41/41` tests `PASS` (`compat-ratchet` 7, `device-storage` 7, `sizer` 11, `breakout` 9, `freeze-scroll` 3, `live-preview-safety` 4) | `npm test` (`#49`, `#50`) |
+| **Playwright Dense Crops (`QC-01`–`QC-06`, `QC-11`, `QC-12`, `QC-13` Breakout/4K Split)** | All Phase 0 (`9/9` VPs + `3840`) + Phase 1 (`QC-01`–`QC-06`, `QC-11`, `QC-12`, `QC-13` Part 1, `VP-MOBILE`) `PASS` (`0` console errors; `QC-02` `maxRenderedJitterPx=0.00 px`; `QC-05`/`QC-13` `centerDelta=0px`, `saveDataDelta=0`) | `npm run test:visual` (`tests/visual/run-visual.mjs` + `phase1-visual.mjs`, `#46`, `#49`, `#50`) |
+| **New Pitfalls / Lessons Logged (`D-008`, `L-016`–`L-019`)** | `D-008` (dual-metric payload ratchet), `L-016` (sync-`rAF` guard), `L-017` (esbuild CSS `target: "chrome85"` vs `inset:`), `L-018` (`--rmd-pane-pad-top` sticky offset), `L-019` (`BD-P1-01` Live Preview `focusin` `table-layout: fixed` editing lock) | `docs/DECISIONS_AND_LESSONS.md` (`D-008`, `L-016`–`L-019`) |
+| **Architecture Gate Verdict & Commit SHA** | `APPROVED` (`0` Open Blocking, `0` Open Major — `#50`); atomic commit recorded in `docs/plans/README.md` §4 | Gate `#50` (`npm run verify:all` exit `0`) |

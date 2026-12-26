@@ -19,6 +19,7 @@ export async function captureDenseCrop(
         if (!scroller) return;
         if (typeof scrollTop === "number") scroller.scrollTop = scrollTop;
         if (typeof scrollLeft === "number") scroller.scrollLeft = scrollLeft;
+        scroller.dispatchEvent(new Event("scroll"));
       },
       scrollState
     );
