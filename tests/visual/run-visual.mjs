@@ -17,6 +17,7 @@ import { runPhase2Visual } from "./phase2-visual.mjs";
 import { runPhase3Visual } from "./phase3-visual.mjs";
 import { runPhase4Visual } from "./phase4-visual.mjs";
 import { runPhase5Visual } from "./phase5-visual.mjs";
+import { runPhase6MermaidVisual } from "./phase6-mermaid-visual.mjs";
 import { VIEWPORT_BY_ID, VIEWPORT_PROFILES } from "./viewports.mjs";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -399,6 +400,7 @@ async function main() {
     const phase3Results = await runPhase3Visual(browser, OUT_DIR);
     const phase4Results = await runPhase4Visual(browser, OUT_DIR);
     const phase5Results = await runPhase5Visual(browser, OUT_DIR);
+    const phase6Results = await runPhase6MermaidVisual(browser, OUT_DIR);
     console.log(
       JSON.stringify(
         {
@@ -412,6 +414,7 @@ async function main() {
           phase3: phase3Results,
           phase4: phase4Results,
           phase5: phase5Results,
+          phase6: phase6Results,
         },
         null,
         2

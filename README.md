@@ -24,7 +24,7 @@
 - **`T7` 表头分隔条零联动手动调宽**：鼠标移至表头相邻列边界时浮现细线与抓手（静息全透明、无视觉噪声），拖拽仅重分配两侧相邻列宽（`table-layout: fixed` 锁定总宽与对称中心轴，其余列 `0px` 联动；二维冻结首列时同步移动左侧阴影，并安全支持窄列自动折行）；双击分隔条立即恢复 `P85` 自动列宽。支持阅读视图、全屏检视框与 Live Preview 外部悬浮层（编辑聚焦时自动隐藏且零节点侵入 `table.table-editor`），不改写原文。
 
 ### 全局长文阅读增强（`M1`–`M6`）
-- **`M1` 宽幅 Mermaid / SVG 与可选代码块破栏**：复用同源破栏引擎并支持异步 Mermaid 渲染；阅读态点击图表可弹出缩放拖拽检视窗口（`0.5×–3.0×` 滚轮/按钮缩放、拖曳平移、适应窗口、`Esc` 关闭）。
+- **`M1` 宽幅 Mermaid / SVG 全屏精读与可选代码块破栏**：完整适配真实 Obsidian 异步 Mermaid 渲染（Reading View `div.el-pre > div.mermaid` 与 CM6 Live Preview `.cm-embed-block.cm-lang-mermaid`，自动避让 `.edit-block-button` 与 `.svg-icon` 图标），提供与表格一致的右上角悬浮 `[ ⤢ ]` 全屏检视按钮（含 Callout 嵌套图表、不误触发 Live Preview 源码编辑）；支持阅读态点击图表或悬浮 `[ ⤢ ]` 弹出 `94vw × 90vh` 检视窗（`15%–600%` 以鼠标指针为中心缩放、`1:1` 按钮、拖曳平移、键盘快捷键、`Esc` 关闭，完整保留 `<foreignObject>` 文字与内部样式）。
 - **`M2` 中西文混排微距与防孤字折行**：在支持的渲染内核上通过 `@supports` 渐进启用 `text-autospace: normal` 与 `text-wrap: pretty / balance`，**不向原文或剪贴板注入任何空格**。
 - **`M3` 章节“上松下紧”间距秩序**：阅读态 `h1`–`h4` 采用 `1.7em / 0.55em` 呼吸节奏、`scroll-margin-top: 24px` 锚点留白与轻量下边框。
 - **`M4` 墨水屏高对比精读模式**：纯 `#FFFFFF` 画布、纯 `#000000` 文字与实线网格（`2px` 表头 / `1.5px` 单元格）、`#D6E8FF` 浅蓝表头、BOOX 安全的粉彩底色+纯黑文字 Callout、高对比 Mermaid SVG，以及零阴影/零过渡/零斑马纹；支持 `自动检测`（严格匹配电子墨水设备 UA 或 `(monochrome)` 媒体查询，绝不误判桌面“减少动画”选项）、`强制开启`、`关闭`。
@@ -111,7 +111,7 @@ npm install            # 安装开发依赖（零 runtime dependencies）
 npm run typecheck      # TypeScript 严格模式类型检查（ES2018）
 npm run build          # esbuild 生产构建 + Chromium-85 CSS 压缩 + 双指标包体审计
 npm test               # 自动触发构建并运行全部 Vitest 单元与兼容性棘轮测试
-npm run test:visual    # 运行 Playwright 多视口（9 档视口）与 QC-01–QC-16 视觉门禁
+npm run test:visual    # 运行 Playwright 多视口（9 档视口）与 QC-01–QC-17 视觉门禁
 npm run verify:all     # 一键执行 typecheck + build + test + test:visual
 ```
 
@@ -124,6 +124,6 @@ npm run verify:all     # 一键执行 typecheck + build + test + test:visual
 | [AGENTS.md](./AGENTS.md) | **工程宪章与 3 层上下文入口**：可执行命令矩阵、Backend/Frontend 模块所有权、五条核心红线与双层存储规范（配合 `.agents/rules/`） |
 | [docs/01_obsidian_readable_md_architecture_and_design.md](./docs/01_obsidian_readable_md_architecture_and_design.md) | **完整架构与设计方案**：CJK `P85` 列宽引擎、宽表对称破栏几何模型、Reading View / Live Preview 无损适配方案、阅读性增强全景特性矩阵与路线图 |
 | [docs/02_upstream_research_and_contracts.md](./docs/02_upstream_research_and_contracts.md) | **上游契约与运行时真相**：`notesync` 核心算法对照、Obsidian `v1.16.x` 主力基线与 `1.5.0+` / Chromium 85 兼容契约、预检风险矩阵与 `src/types.ts` 接缝 |
-| [docs/DESIGN.md](./docs/DESIGN.md) | **UI/UX 与视觉契约**：Stitch 视觉基线、Light/Dark/E-Ink/Print 令牌矩阵、z-index 层级、4K 模态框防过度拉伸、9 视口与 `QC-01`–`QC-16` 高密区 Playwright 检验标准 |
+| [docs/DESIGN.md](./docs/DESIGN.md) | **UI/UX 与视觉契约**：Stitch 视觉基线、Light/Dark/E-Ink/Print 令牌矩阵、z-index 层级、4K 模态框防过度拉伸、9 视口与 `QC-01`–`QC-17` 高密区 Playwright 检验标准 |
 | [docs/plans/README.md](./docs/plans/README.md) | **6 阶段实施总控与 100% 需求追溯矩阵**：Phase 0–5 DAG、并行文件锁规则与实时状态台账 |
 | [docs/DECISIONS_AND_LESSONS.md](./docs/DECISIONS_AND_LESSONS.md) | **架构决策记录（ADR `D-001+`）与经验避坑台账（`L-001+`）**：全程可追溯的工程决策与门禁拦截记录 |

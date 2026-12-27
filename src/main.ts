@@ -123,7 +123,12 @@ export default class ReadableMdPlugin extends Plugin {
       getSettings: () => this.settings,
       breakoutManager: this.breakoutManager,
       onZoomDiagram: (svg, title) => {
-        if (!this.settings.enableWideMermaidBreakout) return;
+        if (
+          !this.settings.enableTableFullscreenModal &&
+          !this.settings.enableWideMermaidBreakout
+        ) {
+          return;
+        }
         new DiagramZoomModal(this.app, svg, title).open();
       },
     });
@@ -136,8 +141,12 @@ export default class ReadableMdPlugin extends Plugin {
           ? this.annotationController.tryHandleMermaidClick(svg, title, ev)
           : false,
       onZoomSvg: (svg, title) => {
-        // #56 guardrail: honor enableWideMermaidBreakout for click-to-zoom as well
-        if (!this.settings.enableWideMermaidBreakout) return;
+        if (
+          !this.settings.enableTableFullscreenModal &&
+          !this.settings.enableWideMermaidBreakout
+        ) {
+          return;
+        }
         new DiagramZoomModal(this.app, svg, title).open();
       },
     });

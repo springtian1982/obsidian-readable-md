@@ -8,8 +8,10 @@ import type { PipelineMode, ReadableMdSettings } from "../types";
 const MAX_SVG_WIDTH_PX = 3600;
 const WIDE_CODE_PADDING_PX = 24;
 const DEFAULT_DIAGRAM_TITLE = "图表检视";
+const MERMAID_SELECTOR =
+  ".block-language-mermaid, .mermaid, pre.language-mermaid, .cm-embed-block.cm-lang-mermaid";
 const CODE_EXCLUDED_SELECTOR =
-  ".block-language-mermaid, .block-language-dataview, " +
+  ".block-language-mermaid, .mermaid, .cm-lang-mermaid, pre.language-mermaid, .block-language-dataview, " +
   HARD_EXCLUDED_TABLE_SELECTOR;
 
 const PX_ONLY_RE = /^\s*(\d+(?:\.\d+)?)\s*(?:px)?\s*$/i;
@@ -100,12 +102,101 @@ function resolveDiagramTitle(host: HTMLElement): string {
   return DEFAULT_DIAGRAM_TITLE;
 }
 
-function isExcludedMediaHost(host: HTMLElement): boolean {
+function isHardExcludedHost(host: HTMLElement): boolean {
   return Boolean(
-    host.closest(NESTED_BREAKOUT_BLOCKLIST_SELECTOR) ||
-      host.closest(".print") ||
-      host.closest(HARD_EXCLUDED_TABLE_SELECTOR)
+    host.closest(".print") || host.closest(HARD_EXCLUDED_TABLE_SELECTOR)
   );
+}
+
+function isNestedHost(host: HTMLElement): boolean {
+  return Boolean(host.closest(NESTED_BREAKOUT_BLOCKLIST_SELECTOR));
+}
+
+function isExcludedCodeHost(host: HTMLElement): boolean {
+  return isNestedHost(host) || isHardExcludedHost(host);
+}
+
+const UI_SVG_EXCLUDE_SELECTOR =
+  ".edit-block-button, .copy-code-button, .rmd-hover-actions";
+
+function resolveMermaidTarget(
+  block: HTMLElement,
+  mode: PipelineMode
+): HTMLElement {
+  if (mode === "live-preview") {
+    return (
+      (block.closest(".cm-embed-block.cm-lang-mermaid") as HTMLElement | null) ||
+      (block.closest(".cm-embed-block:not(.markdown-embed)") as HTMLElement | null) ||
+      (block.closest(".block-language-mermaid") as HTMLElement | null) ||
+      (block.closest("div.el-pre") as HTMLElement | null) ||
+      block
+    );
+  }
+  return (
+    (block.closest(".block-language-mermaid") as HTMLElement | null) ||
+    (block.closest("div.el-pre") as HTMLElement | null) ||
+    block
+  );
+}
+
+function isDiagramSvg(svg: Element): svg is SVGSVGElement {
+  return (
+    !svg.classList.contains("svg-icon") &&
+    !svg.closest(UI_SVG_EXCLUDE_SELECTOR)
+  );
+}
+
+function findMermaidSvg(targetEl: HTMLElement): SVGSVGElement | null {
+  const scoped = targetEl.querySelectorAll(
+    ".mermaid svg, .block-language-mermaid svg"
+  );
+  for (let i = 0; i < scoped.length; i++) {
+    if (isDiagramSvg(scoped[i])) {
+      return scoped[i] as SVGSVGElement;
+    }
+  }
+  if (
+    targetEl.classList.contains("mermaid") ||
+    targetEl.classList.contains("block-language-mermaid")
+  ) {
+    const direct = targetEl.querySelectorAll("svg");
+    for (let i = 0; i < direct.length; i++) {
+      if (isDiagramSvg(direct[i])) {
+        return direct[i] as SVGSVGElement;
+      }
+    }
+  }
+  return null;
+}
+
+function isHoverActionsNode(node: Node): boolean {
+  if (typeof Element === "undefined" || !(node instanceof Element)) {
+    return false;
+  }
+  return (
+    node.classList.contains("rmd-hover-actions") ||
+    Boolean(node.closest(".rmd-hover-actions"))
+  );
+}
+
+function hasRelevantChildMutation(records: MutationRecord[]): boolean {
+  for (let i = 0; i < records.length; i++) {
+    const rec = records[i];
+    for (let j = 0; j < rec.addedNodes.length; j++) {
+      const n = rec.addedNodes[j];
+      if (n.nodeType === 1 && !isHoverActionsNode(n)) return true;
+    }
+    for (let j = 0; j < rec.removedNodes.length; j++) {
+      const n = rec.removedNodes[j];
+      if (n.nodeType === 1 && !isHoverActionsNode(n)) return true;
+    }
+  }
+  return false;
+}
+
+function stopAndPrevent(ev: Event): void {
+  ev.stopPropagation();
+  ev.preventDefault();
 }
 
 function collectMatchingElements(root: HTMLElement, selector: string): HTMLElement[] {
@@ -144,6 +235,7 @@ interface MediaRegistration {
 export class WideMediaPipeline {
   private readonly options: WideMediaPipelineOptions;
   private readonly registrations = new Map<HTMLElement, MediaRegistration>();
+  private readonly lpObservers = new Map<HTMLElement, MutationObserver>();
 
   constructor(options: WideMediaPipelineOptions) {
     this.options = options;
@@ -163,13 +255,70 @@ export class WideMediaPipeline {
     proseEl: HTMLElement,
     viewContainerEl: HTMLElement
   ): () => void {
-    return this.scanSubtree(
+    const prevObs = this.lpObservers.get(proseEl);
+    if (prevObs) {
+      prevObs.disconnect();
+      this.lpObservers.delete(proseEl);
+    }
+
+    const dynamicDisposers: Array<() => void> = [];
+    const initialDispose = this.scanSubtree(
       proseEl,
       paneEl,
       proseEl,
       viewContainerEl,
       "live-preview"
     );
+
+    let obs: MutationObserver | null = null;
+    if (typeof MutationObserver !== "undefined") {
+      let inProgress = false;
+      obs = new MutationObserver((records) => {
+        if (inProgress) return;
+        if (!proseEl.isConnected) {
+          if (obs) {
+            obs.disconnect();
+            if (this.lpObservers.get(proseEl) === obs) {
+              this.lpObservers.delete(proseEl);
+            }
+          }
+          return;
+        }
+        if (!hasRelevantChildMutation(records)) return;
+        inProgress = true;
+        try {
+          this.pruneDetachedForPane(paneEl);
+          dynamicDisposers.push(
+            this.scanSubtree(
+              proseEl,
+              paneEl,
+              proseEl,
+              viewContainerEl,
+              "live-preview"
+            )
+          );
+        } finally {
+          inProgress = false;
+        }
+      });
+      obs.observe(proseEl, { childList: true, subtree: true });
+      this.lpObservers.set(proseEl, obs);
+    }
+
+    return (): void => {
+      if (obs) {
+        obs.disconnect();
+        if (this.lpObservers.get(proseEl) === obs) {
+          this.lpObservers.delete(proseEl);
+        }
+        obs = null;
+      }
+      initialDispose();
+      for (let i = 0; i < dynamicDisposers.length; i++) {
+        dynamicDisposers[i]();
+      }
+      dynamicDisposers.length = 0;
+    };
   }
 
   unregisterHost(hostEl: HTMLElement): void {
@@ -180,11 +329,34 @@ export class WideMediaPipeline {
   }
 
   destroy(): void {
+    this.lpObservers.forEach((obs) => obs.disconnect());
+    this.lpObservers.clear();
+
     const entries = Array.from(this.registrations.values());
     this.registrations.clear();
     for (let i = 0; i < entries.length; i++) {
       entries[i].dispose();
     }
+  }
+
+  private pruneDetachedForPane(paneEl: HTMLElement): void {
+    const stale: HTMLElement[] = [];
+    this.registrations.forEach((reg, host) => {
+      if (reg.paneEl === paneEl && !host.isConnected) {
+        stale.push(host);
+      }
+    });
+    for (let i = 0; i < stale.length; i++) {
+      this.unregisterHost(stale[i]);
+    }
+  }
+
+  private isZoomEnabled(): boolean {
+    const settings = this.options.getSettings();
+    return (
+      Boolean(this.options.onZoomSvg) &&
+      (settings.enableTableFullscreenModal || settings.enableWideMermaidBreakout)
+    );
   }
 
   private scanSubtree(
@@ -196,31 +368,32 @@ export class WideMediaPipeline {
   ): () => void {
     const settings = this.options.getSettings();
     const disposers: Array<() => void> = [];
+    const seenTargets = new Set<HTMLElement>();
 
-    const hasSvgClickHandler = Boolean(
-      this.options.onZoomSvg || this.options.onInterceptSvgClick
-    );
-    if (
+    const shouldScanMermaid =
       settings.enableWideMermaidBreakout ||
-      (mode === "reading" && hasSvgClickHandler)
-    ) {
-      const mermaidBlocks = collectMatchingElements(root, ".block-language-mermaid");
+      this.isZoomEnabled() ||
+      (mode === "reading" && Boolean(this.options.onInterceptSvgClick));
+
+    if (shouldScanMermaid) {
+      const mermaidBlocks = collectMatchingElements(root, MERMAID_SELECTOR);
       for (let i = 0; i < mermaidBlocks.length; i++) {
         const block = mermaidBlocks[i];
-        const targetEl =
-          mode === "live-preview"
-            ? ((block.closest(".cm-embed-block") as HTMLElement | null) || block)
-            : block;
-        if (isExcludedMediaHost(targetEl)) continue;
-        const dispose = this.registerMermaid(
-          targetEl,
-          block,
-          paneEl,
-          proseEl,
-          viewContainerEl,
-          mode
+        const targetEl = resolveMermaidTarget(block, mode);
+        if (seenTargets.has(targetEl) || this.registrations.has(targetEl)) {
+          continue;
+        }
+        seenTargets.add(targetEl);
+        if (isHardExcludedHost(targetEl)) continue;
+        disposers.push(
+          this.registerMermaid(
+            targetEl,
+            paneEl,
+            proseEl,
+            viewContainerEl,
+            mode
+          )
         );
-        disposers.push(dispose);
       }
     }
 
@@ -228,7 +401,7 @@ export class WideMediaPipeline {
       const preBlocks = collectMatchingElements(root, "pre");
       for (let i = 0; i < preBlocks.length; i++) {
         const pre = preBlocks[i];
-        if (pre.closest(CODE_EXCLUDED_SELECTOR) || isExcludedMediaHost(pre)) {
+        if (pre.closest(CODE_EXCLUDED_SELECTOR) || isExcludedCodeHost(pre)) {
           continue;
         }
         const targetEl =
@@ -239,7 +412,9 @@ export class WideMediaPipeline {
             : mode === "live-preview"
               ? ((pre.closest(".cm-embed-block") as HTMLElement | null) || pre)
               : pre;
-        if (isExcludedMediaHost(targetEl)) continue;
+        if (isExcludedCodeHost(targetEl) || this.registrations.has(targetEl)) {
+          continue;
+        }
         disposers.push(
           this.registerWideCode(targetEl, pre, paneEl, proseEl, viewContainerEl, mode)
         );
@@ -255,21 +430,19 @@ export class WideMediaPipeline {
 
   private registerMermaid(
     targetEl: HTMLElement,
-    blockEl: HTMLElement,
     paneEl: HTMLElement,
     proseEl: HTMLElement,
     viewContainerEl: HTMLElement,
     mode: PipelineMode
   ): () => void {
-    if (this.registrations.has(targetEl)) {
-      return (): void => {
-        this.unregisterHost(targetEl);
-      };
-    }
-
+    const isNested = isNestedHost(targetEl);
     let observer: MutationObserver | null = null;
     let boundSvg: SVGSVGElement | null = null;
+    let currentSvg: SVGSVGElement | null = null;
+    let pillEl: HTMLElement | null = null;
+    let disposePill: Array<() => void> = [];
     let registeredTarget = false;
+    let isSelfMut = false;
     let active = true;
 
     const unbindZoom = (): void => {
@@ -278,12 +451,23 @@ export class WideMediaPipeline {
       boundSvg.removeAttribute("role");
       boundSvg.removeAttribute("tabindex");
       boundSvg.removeAttribute("aria-label");
-      boundSvg.removeEventListener("click", onClick);
-      boundSvg.removeEventListener("keydown", onKeydown);
+      boundSvg.removeEventListener("click", onSvgClick);
+      boundSvg.removeEventListener("keydown", onSvgKeydown);
       boundSvg = null;
     };
 
-    const onClick = (ev: Event): void => {
+    const unmountPill = (): void => {
+      while (disposePill.length > 0) {
+        const fn = disposePill.pop();
+        if (fn) fn();
+      }
+      if (pillEl && pillEl.parentNode) {
+        pillEl.parentNode.removeChild(pillEl);
+      }
+      pillEl = null;
+    };
+
+    const onSvgClick = (ev: Event): void => {
       if (!boundSvg) return;
       const title = resolveDiagramTitle(targetEl);
       if (
@@ -292,27 +476,79 @@ export class WideMediaPipeline {
       ) {
         return;
       }
-      if (this.options.onZoomSvg) {
+      if (this.options.onZoomSvg && this.isZoomEnabled()) {
         this.options.onZoomSvg(boundSvg, title);
       }
     };
 
-    const onKeydown = (ev: Event): void => {
+    const onSvgKeydown = (ev: Event): void => {
       const ke = ev as KeyboardEvent;
       if (ke.key === "Enter" || ke.key === " ") {
         ke.preventDefault();
-        onClick(ev);
+        onSvgClick(ev);
       }
+    };
+
+    const mountPill = (): void => {
+      if (!this.isZoomEnabled() || targetEl.closest(".print")) {
+        unmountPill();
+        return;
+      }
+      if (pillEl && pillEl.parentElement === targetEl) return;
+      unmountPill();
+
+      const pill = document.createElement("div");
+      pill.className = "rmd-hover-actions rmd-mermaid-actions";
+      pill.setAttribute("role", "toolbar");
+      pill.setAttribute("aria-label", "图表快捷操作");
+
+      const expandBtn = document.createElement("button");
+      expandBtn.type = "button";
+      expandBtn.className = "rmd-hover-btn rmd-btn-expand";
+      expandBtn.textContent = "⤢";
+      expandBtn.setAttribute("aria-label", "全屏检视图表");
+      expandBtn.title = "全屏检视 (Esc 关闭)";
+
+      const onExpandClick = (ev: Event): void => {
+        stopAndPrevent(ev);
+        if (currentSvg && this.options.onZoomSvg && this.isZoomEnabled()) {
+          this.options.onZoomSvg(currentSvg, resolveDiagramTitle(targetEl));
+        }
+      };
+
+      const bindGuard = (el: HTMLElement, evt: string): void => {
+        el.addEventListener(evt, stopAndPrevent);
+        disposePill.push(() => el.removeEventListener(evt, stopAndPrevent));
+      };
+      bindGuard(pill, "mousedown");
+      bindGuard(pill, "pointerdown");
+      bindGuard(pill, "click");
+      bindGuard(expandBtn, "mousedown");
+      bindGuard(expandBtn, "pointerdown");
+      expandBtn.addEventListener("click", onExpandClick);
+      disposePill.push(() => expandBtn.removeEventListener("click", onExpandClick));
+
+      pill.appendChild(expandBtn);
+      isSelfMut = true;
+      try {
+        targetEl.appendChild(pill);
+      } finally {
+        isSelfMut = false;
+      }
+      pillEl = pill;
     };
 
     const mountSvg = (svg: SVGSVGElement): void => {
       if (!active) return;
-      if (observer) {
-        observer.disconnect();
-        observer = null;
+      currentSvg = svg;
+
+      // Keep .rmd-media-host strictly on non-nested breakout targets;
+      // .rmd-mermaid-host enables fullscreen [⤢] pill on both top-level and nested diagrams.
+      targetEl.classList.add("rmd-mermaid-host");
+      if (!isNested) {
+        targetEl.classList.add("rmd-media-host");
       }
 
-      targetEl.classList.add("rmd-media-host");
       if (!registeredTarget) {
         registeredTarget = true;
         this.options.breakoutManager.registerTarget(paneEl, {
@@ -320,14 +556,15 @@ export class WideMediaPipeline {
           proseEl,
           viewContainerEl,
           pipelineMode: mode,
-          isNested: false,
+          isNested,
           getContext: () => ({
-            desiredWidthPx: measureSvgNaturalWidth(svg),
+            desiredWidthPx: currentSvg ? measureSvgNaturalWidth(currentSvg) : 0,
             tableMinWidthPx: 0,
             bodyRowCount: 0,
             hasSpan: false,
             firstColMinPx: 0,
             breakoutEnabled:
+              !isNested &&
               this.options.getSettings().enableWideMermaidBreakout &&
               this.options.getBreakoutEnabled(),
             stickyHeaderMode: "off",
@@ -336,35 +573,41 @@ export class WideMediaPipeline {
             stickyFirstColumnOnOverflow: false,
           }),
         });
+      } else {
+        this.options.breakoutManager.refreshLeaf(paneEl, false);
       }
 
-      if (
+      mountPill();
+
+      const canSvgClick =
         mode === "reading" &&
-        (this.options.onZoomSvg || this.options.onInterceptSvgClick) &&
-        boundSvg !== svg
-      ) {
+        (this.isZoomEnabled() || Boolean(this.options.onInterceptSvgClick));
+      if (canSvgClick && boundSvg !== svg) {
         unbindZoom();
         boundSvg = svg;
         svg.classList.add("rmd-mermaid-zoomable");
         svg.setAttribute("role", "button");
         svg.setAttribute("tabindex", "0");
         svg.setAttribute("aria-label", "放大检视图表");
-        svg.addEventListener("click", onClick);
-        svg.addEventListener("keydown", onKeydown);
+        svg.addEventListener("click", onSvgClick);
+        svg.addEventListener("keydown", onSvgKeydown);
       }
     };
 
-    const initialSvg = blockEl.querySelector("svg") as SVGSVGElement | null;
+    const initialSvg = findMermaidSvg(targetEl);
     if (initialSvg) {
       mountSvg(initialSvg);
-    } else if (typeof MutationObserver !== "undefined") {
+    }
+
+    if (typeof MutationObserver !== "undefined") {
       observer = new MutationObserver(() => {
-        const asyncSvg = blockEl.querySelector("svg") as SVGSVGElement | null;
-        if (asyncSvg) {
-          mountSvg(asyncSvg);
+        if (isSelfMut || !active) return;
+        const nextSvg = findMermaidSvg(targetEl);
+        if (nextSvg && nextSvg !== currentSvg) {
+          mountSvg(nextSvg);
         }
       });
-      observer.observe(blockEl, { childList: true, subtree: true });
+      observer.observe(targetEl, { childList: true, subtree: true });
     }
 
     const dispose = (): void => {
@@ -374,7 +617,8 @@ export class WideMediaPipeline {
         observer = null;
       }
       unbindZoom();
-      targetEl.classList.remove("rmd-media-host");
+      unmountPill();
+      targetEl.classList.remove("rmd-media-host", "rmd-mermaid-host");
       if (registeredTarget) {
         registeredTarget = false;
         this.options.breakoutManager.unregisterTarget(paneEl, targetEl);

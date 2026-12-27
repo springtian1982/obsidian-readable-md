@@ -1,0 +1,426 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Obsidian Readable MD — Phase 6 Authentic Mermaid Fullscreen Parity (QC-17)</title>
+  <link rel="stylesheet" href="./obsidian-base.css" />
+  <style>
+    /* Authentic Obsidian v1.16.x Reading View & CM6 Live Preview Mermaid chrome */
+    .el-pre {
+      position: relative;
+      margin: 16px 0;
+    }
+
+    .el-pre pre.language-mermaid {
+      position: relative;
+      margin: 0;
+      padding: 12px 44px 12px 16px;
+      border: 1px solid var(--background-modifier-border);
+      border-radius: 6px;
+      background: var(--code-background);
+      font-family: var(--font-monospace);
+      font-size: 13px;
+      overflow-x: auto;
+    }
+
+    .el-pre pre.language-mermaid .copy-code-button {
+      position: absolute;
+      top: 6px;
+      right: 6px;
+      width: 26px;
+      height: 24px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 4px;
+      border: 1px solid var(--background-modifier-border);
+      background: var(--background-secondary);
+      color: var(--text-muted);
+      padding: 0;
+      cursor: pointer;
+    }
+
+    .mermaid {
+      padding: 12px;
+      border: 1px solid var(--background-modifier-border);
+      border-radius: 6px;
+      background: var(--background-primary);
+    }
+
+    .mermaid svg {
+      display: block;
+      width: 100%;
+      height: auto;
+    }
+
+    .mermaid svg .node {
+      cursor: pointer;
+    }
+
+    /* Authentic Obsidian CM6 .cm-embed-block.cm-lang-mermaid with native </> edit button */
+    .cm-embed-block.cm-lang-mermaid {
+      position: relative;
+      margin: 16px 0;
+      padding: 0;
+      border-radius: 6px;
+      cursor: default;
+    }
+
+    .cm-embed-block.cm-lang-mermaid .edit-block-button {
+      position: absolute;
+      top: 6px;
+      right: 6px;
+      width: 28px;
+      height: 24px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 4px;
+      border: 1px solid var(--background-modifier-border);
+      background: var(--background-secondary);
+      color: var(--text-muted);
+      font-family: var(--font-monospace);
+      font-size: 11px;
+      line-height: 1;
+      cursor: pointer;
+      user-select: none;
+      z-index: 4;
+    }
+
+    .callout-content .el-pre {
+      margin: 10px 0 0;
+    }
+
+    .callout-content .mermaid {
+      padding: 8px;
+    }
+
+    button {
+      font-family: inherit;
+    }
+  </style>
+</head>
+<body class="theme-light">
+  <div class="workspace">
+    <div class="workspace-split">
+      <!-- Reading View Leaf: Real Obsidian v1.16.x .el-pre > .mermaid (NO .block-language-mermaid wrapper!) -->
+      <div class="workspace-leaf" id="leaf-reading">
+        <div class="workspace-leaf-content" data-type="markdown">
+          <div class="view-header">
+            <span class="view-header-title" id="reading-header-title">Phase6-Mermaid全屏检视验收.md</span>
+            <span>M1+ · QC-17</span>
+          </div>
+          <div class="view-content">
+            <div class="markdown-reading-view" id="reading-view">
+              <div class="markdown-preview-view markdown-rendered is-readable-line-width" id="preview-pane">
+                <div class="markdown-preview-sizer markdown-preview-section" id="preview-sizer">
+                  <div class="el-h1" data-rmd-section="h1">
+                    <h1 id="h1-title">Mermaid 全屏检视验收文档</h1>
+                  </div>
+
+                  <div class="el-p" data-rmd-section="intro">
+                    <p>本页面模拟真实 Obsidian v1.16.x 内置 Mermaid DOM 结构（无 <code>.block-language-mermaid</code> 包裹），覆盖阅读视图同步与异步渲染、Callout 嵌套图表、CM6 实时预览虚拟化动态挂载以及审阅模式节点批注。</p>
+                  </div>
+
+                  <div class="el-h2" data-rmd-section="h2-sync">
+                    <h2 id="h2-sync">一、系统架构总览（阅读视图同步渲染）</h2>
+                  </div>
+
+                  <!-- Authentic built-in Reading View Mermaid (sync): div.el-pre > div.mermaid > svg -->
+                  <div class="el-pre" id="rv-mermaid-sync-el-pre" data-rmd-section="mermaid-sync">
+                    <div class="mermaid">
+                      <svg id="mermaid-rv-1" viewBox="0 0 1360 420" style="max-width: 1360px;" width="100%" role="img" aria-label="Architecture Flow">
+                        <style>
+                          #mermaid-rv-1 .node-rect { fill: #e9f1fa; stroke: #1f4f82; stroke-width: 2px; }
+                          #mermaid-rv-1 .node-rect--accent { fill: #d4f3df; stroke: #137a3a; stroke-width: 2px; }
+                          #mermaid-rv-1 .node-rect--warm { fill: #ffe5c2; stroke: #9a5200; stroke-width: 2px; }
+                          #mermaid-rv-1 .node-rect--purple { fill: #ecdcf9; stroke: #6b21a8; stroke-width: 2px; }
+                          #mermaid-rv-1 .edge-line { stroke: #475569; stroke-width: 2.2px; fill: none; }
+                          #mermaid-rv-1 .fo-label {
+                            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans CJK SC", sans-serif;
+                            font-size: 16px;
+                            line-height: 1.4;
+                            color: #111827;
+                            text-align: center;
+                            display: flex;
+                            flex-direction: column;
+                            justify-content: center;
+                            align-items: center;
+                            width: 100%;
+                            height: 100%;
+                          }
+                        </style>
+                        <rect x="12" y="12" width="1336" height="396" rx="12" fill="none" stroke="#cbd5e1" stroke-width="1.5" stroke-dasharray="6 4"></rect>
+
+                        <g class="node default" id="flowchart-ObsidianDOM-0">
+                          <rect class="node-rect" x="48" y="140" width="260" height="120" rx="10"></rect>
+                          <foreignObject x="62" y="156" width="232" height="88">
+                            <div xmlns="http://www.w3.org/1999/xhtml" class="fo-label">
+                              <strong>Obsidian v1.16 DOM</strong>
+                              <span>.el-pre &gt; .mermaid</span>
+                            </div>
+                          </foreignObject>
+                        </g>
+
+                        <path class="edge-line" d="M 308 200 L 386 200"></path>
+                        <polygon points="386,200 374,193 374,207" fill="#475569"></polygon>
+
+                        <g class="node default" id="flowchart-WideMediaPipeline-1">
+                          <rect class="node-rect--warm" x="386" y="72" width="280" height="116" rx="10"></rect>
+                          <foreignObject x="402" y="88" width="248" height="84">
+                            <div xmlns="http://www.w3.org/1999/xhtml" class="fo-label">
+                              <strong>WideMediaPipeline</strong>
+                              <span>同步 + 异步 MutationObserver</span>
+                            </div>
+                          </foreignObject>
+                        </g>
+
+                        <g class="node default" id="flowchart-AnnotationSync-2">
+                          <rect class="node-rect--purple" x="386" y="232" width="280" height="116" rx="10"></rect>
+                          <foreignObject x="402" y="248" width="248" height="84">
+                            <div xmlns="http://www.w3.org/1999/xhtml" class="fo-label">
+                              <strong>ReadingAnnotator</strong>
+                              <span>审阅模式节点批注拦截</span>
+                            </div>
+                          </foreignObject>
+                        </g>
+
+                        <path class="edge-line" d="M 308 200 C 344 200, 350 130, 386 130"></path>
+                        <path class="edge-line" d="M 308 200 C 344 200, 350 290, 386 290"></path>
+
+                        <path class="edge-line" d="M 666 130 L 748 130 L 748 200 L 784 200"></path>
+                        <path class="edge-line" d="M 666 290 L 748 290 L 748 200 L 784 200"></path>
+                        <polygon points="784,200 772,193 772,207" fill="#475569"></polygon>
+
+                        <g class="node default" id="flowchart-HoverPill-3">
+                          <rect class="node-rect" x="784" y="140" width="230" height="120" rx="10"></rect>
+                          <foreignObject x="798" y="156" width="202" height="88">
+                            <div xmlns="http://www.w3.org/1999/xhtml" class="fo-label">
+                              <strong>悬浮按钮 [ ⤢ ]</strong>
+                              <span>stopPropagation 零冲突</span>
+                            </div>
+                          </foreignObject>
+                        </g>
+
+                        <path class="edge-line" d="M 1014 200 L 1074 200"></path>
+                        <polygon points="1074,200 1062,193 1062,207" fill="#475569"></polygon>
+
+                        <g class="node default" id="flowchart-DiagramZoomModal-4">
+                          <rect class="node-rect--accent" x="1074" y="128" width="238" height="144" rx="10"></rect>
+                          <foreignObject x="1090" y="148" width="206" height="104">
+                            <div xmlns="http://www.w3.org/1999/xhtml" class="fo-label">
+                              <strong>DiagramZoomModal</strong>
+                              <span>94vw × 90vh · 15%–600%</span>
+                              <span>光标中心缩放 + 1:1 + 拖拽</span>
+                            </div>
+                          </foreignObject>
+                        </g>
+                      </svg>
+                    </div>
+                  </div>
+
+                  <div class="el-h2" data-rmd-section="h2-async">
+                    <h2 id="h2-async">二、异步渲染流程（pre → mermaid 替换）</h2>
+                  </div>
+
+                  <!-- Authentic async pre.language-mermaid (with Lucide copy svg-icon!) swapped to div.mermaid > svg 50ms later -->
+                  <div class="el-pre" id="async-el-pre" data-rmd-section="mermaid-async">
+                    <pre class="language-mermaid"><button type="button" class="copy-code-button" aria-label="Copy"><svg class="svg-icon lucide-copy" xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg></button><code class="language-mermaid">flowchart LR
+  A[pre.language-mermaid] --&gt; B[async mermaid.render]
+  B --&gt; C[div.mermaid &gt; svg]</code></pre>
+                  </div>
+
+                  <div class="el-h2" data-rmd-section="h2-callout">
+                    <h2 id="h2-callout">三、嵌套提示框图表（Callout 不破栏但可全屏）</h2>
+                  </div>
+
+                  <div class="callout" data-callout="info" id="nested-callout" data-rmd-section="callout">
+                    <div class="callout-title">提示：Callout 内部宽图</div>
+                    <div class="callout-content">
+                      <p>内部 Mermaid 保持在提示框边界内（<code>marginLeft === 0px</code>），悬停依然展示 <code>[ ⤢ ]</code> 全屏检视按钮。</p>
+                      <div class="el-pre" id="callout-el-pre">
+                        <div class="mermaid">
+                          <svg id="mermaid-callout-1" viewBox="0 0 1100 320" style="max-width: 1100px;" width="100%" role="img" aria-label="Callout Nested Flow">
+                            <style>
+                              #mermaid-callout-1 .c-box { fill: #d6e8ff; stroke: #0d5bd9; stroke-width: 2px; }
+                              #mermaid-callout-1 .c-label {
+                                font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans CJK SC", sans-serif;
+                                font-size: 16px;
+                                color: #0f172a;
+                                display: flex;
+                                align-items: center;
+                                justify-content: center;
+                                width: 100%;
+                                height: 100%;
+                                text-align: center;
+                              }
+                            </style>
+                            <g class="node default" id="flowchart-CalloutA-0">
+                              <rect class="c-box" x="40" y="96" width="280" height="128" rx="10"></rect>
+                              <foreignObject x="56" y="114" width="248" height="92">
+                                <div xmlns="http://www.w3.org/1999/xhtml" class="c-label"><strong>Callout 边界保持</strong></div>
+                              </foreignObject>
+                            </g>
+                            <line x1="320" y1="160" x2="410" y2="160" stroke="#334155" stroke-width="2"></line>
+                            <polygon points="410,160 398,153 398,167" fill="#334155"></polygon>
+                            <g class="node default" id="flowchart-CalloutB-1">
+                              <rect class="c-box" x="410" y="96" width="280" height="128" rx="10"></rect>
+                              <foreignObject x="426" y="114" width="248" height="92">
+                                <div xmlns="http://www.w3.org/1999/xhtml" class="c-label"><strong>悬浮 [ ⤢ ] 可用</strong></div>
+                              </foreignObject>
+                            </g>
+                            <line x1="690" y1="160" x2="780" y2="160" stroke="#334155" stroke-width="2"></line>
+                            <polygon points="780,160 768,153 768,167" fill="#334155"></polygon>
+                            <g class="node default" id="flowchart-CalloutC-2">
+                              <rect class="c-box" x="780" y="96" width="280" height="128" rx="10"></rect>
+                              <foreignObject x="796" y="114" width="248" height="92">
+                                <div xmlns="http://www.w3.org/1999/xhtml" class="c-label"><strong>全屏高清缩放检视</strong></div>
+                              </foreignObject>
+                            </g>
+                          </svg>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- CM6 Live Preview Leaf: Authentic .cm-embed-block.cm-lang-mermaid > .mermaid + .edit-block-button -->
+      <div class="workspace-leaf is-hidden" id="leaf-lp">
+        <div class="workspace-leaf-content" data-type="markdown">
+          <div class="view-header">
+            <span class="view-header-title">Phase6-实时预览Mermaid验收.md</span>
+            <span>CM6 Live Preview · QC-17</span>
+          </div>
+          <div class="view-content">
+            <div class="markdown-source-view mod-cm6 is-live-preview is-readable-line-width" id="lp-pane">
+              <div class="cm-editor">
+                <div class="cm-scroller" id="lp-scroller">
+                  <div class="cm-sizer">
+                    <div class="cm-gutters is-hidden" id="lp-gutters">
+                      <div>1</div><div>2</div><div>3</div><div>4</div><div>5</div>
+                      <div>6</div><div>7</div><div>8</div><div>9</div><div>10</div>
+                    </div>
+                    <div class="cm-contentContainer">
+                      <div class="cm-content" id="lp-content">
+                        <div class="cm-line"># 实时预览 Mermaid 全屏检视</div>
+                        <div class="cm-line">悬停图表右上角显示 <code>[ ⤢ ]</code> 按钮，位于原生 <code>&lt;/&gt;</code> 编辑按钮左侧且零重叠。</div>
+
+                        <!-- Initial Live Preview Mermaid embed block (.edit-block-button Lucide svg-icon placed BEFORE .mermaid to guard against BD-P6-01!) -->
+                        <div class="cm-embed-block markdown-rendered cm-lang-mermaid" id="lp-mermaid-1">
+                          <div class="edit-block-button" aria-label="Edit this block"><svg class="svg-icon lucide-code-2" xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m18 16 4-4-4-4"></path><path d="m6 8-4 4 4 4"></path><path d="m14.5 4-5 16"></path></svg></div>
+                          <div class="mermaid">
+                            <svg id="mermaid-lp-1" viewBox="0 0 1320 380" style="max-width: 1320px;" width="100%" role="img" aria-label="Live Preview Flow">
+                              <style>
+                                #mermaid-lp-1 .lp-box { fill: #f5f6f8; stroke: #334155; stroke-width: 2px; }
+                                #mermaid-lp-1 .lp-box--hi { fill: #d4f3df; stroke: #137a3a; stroke-width: 2px; }
+                                #mermaid-lp-1 .lp-label {
+                                  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans CJK SC", sans-serif;
+                                  font-size: 16px;
+                                  color: #111827;
+                                  display: flex;
+                                  flex-direction: column;
+                                  align-items: center;
+                                  justify-content: center;
+                                  width: 100%;
+                                  height: 100%;
+                                  text-align: center;
+                                }
+                              </style>
+                              <g class="node default" id="flowchart-LPStart-0">
+                                <rect class="lp-box" x="48" y="120" width="320" height="140" rx="10"></rect>
+                                <foreignObject x="64" y="140" width="288" height="100">
+                                  <div xmlns="http://www.w3.org/1999/xhtml" class="lp-label">
+                                    <strong>CM6 .cm-embed-block</strong>
+                                    <span>.cm-lang-mermaid</span>
+                                  </div>
+                                </foreignObject>
+                              </g>
+                              <line x1="368" y1="190" x2="488" y2="190" stroke="#475569" stroke-width="2.2"></line>
+                              <polygon points="488,190 476,183 476,197" fill="#475569"></polygon>
+                              <g class="node default" id="flowchart-LPPill-1">
+                                <rect class="lp-box" x="488" y="120" width="340" height="140" rx="10"></rect>
+                                <foreignObject x="504" y="140" width="308" height="100">
+                                  <div xmlns="http://www.w3.org/1999/xhtml" class="lp-label">
+                                    <strong>[ ⤢ ] 零遮挡避让 &lt;/&gt;</strong>
+                                    <span>stopPropagation()</span>
+                                  </div>
+                                </foreignObject>
+                              </g>
+                              <line x1="828" y1="190" x2="948" y2="190" stroke="#475569" stroke-width="2.2"></line>
+                              <polygon points="948,190 936,183 936,197" fill="#475569"></polygon>
+                              <g class="node default" id="flowchart-LPModal-2">
+                                <rect class="lp-box--hi" x="948" y="120" width="324" height="140" rx="10"></rect>
+                                <foreignObject x="964" y="140" width="292" height="100">
+                                  <div xmlns="http://www.w3.org/1999/xhtml" class="lp-label">
+                                    <strong>全屏检视打开</strong>
+                                    <span>不误触源码编辑态</span>
+                                  </div>
+                                </foreignObject>
+                              </g>
+                            </svg>
+                          </div>
+                        </div>
+
+                        <div class="cm-line">下方将通过脚本在初始化后动态追加第二张虚拟化挂载图表。</div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    window.__rmdPhase6SourceLines = [
+      "# Mermaid 全屏检视验收文档",
+      "",
+      "本页面模拟真实 Obsidian v1.16.x 内置 Mermaid DOM 结构。",
+      "",
+      "## 一、系统架构总览（阅读视图同步渲染）",
+      "",
+      "```mermaid",
+      "flowchart LR",
+      "  ObsidianDOM --> WideMediaPipeline",
+      "  ObsidianDOM --> AnnotationSync",
+      "  WideMediaPipeline --> HoverPill --> DiagramZoomModal",
+      "```",
+      "",
+      "## 二、异步渲染流程（pre → mermaid 替换）",
+      "",
+      "```mermaid",
+      "flowchart LR",
+      "  A[pre.language-mermaid] --> B[async mermaid.render] --> C[div.mermaid > svg]",
+      "```",
+      "",
+      "## 三、嵌套提示框图表（Callout 不破栏但可全屏）",
+      "",
+      "> [!info] 提示：Callout 内部宽图",
+      "> ```mermaid",
+      "> flowchart LR",
+      ">   CalloutA --> CalloutB --> CalloutC",
+      "> ```"
+    ];
+    window.__rmdPhase6SourceText = window.__rmdPhase6SourceLines.join("\n");
+    window.__rmdPhase6SectionMap = {
+      "h1": { lineStart: 0, lineEnd: 0 },
+      "intro": { lineStart: 2, lineEnd: 2 },
+      "h2-sync": { lineStart: 4, lineEnd: 4 },
+      "mermaid-sync": { lineStart: 6, lineEnd: 11 },
+      "h2-async": { lineStart: 13, lineEnd: 13 },
+      "mermaid-async": { lineStart: 15, lineEnd: 18 },
+      "h2-callout": { lineStart: 20, lineEnd: 20 },
+      "callout": { lineStart: 22, lineEnd: 26 }
+    };
+  </script>
+</body>
+</html>

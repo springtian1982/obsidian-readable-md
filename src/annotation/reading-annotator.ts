@@ -21,7 +21,7 @@ const SKIP_SEL =
   ".katex,.katex-mathml,svg,button,.rmd-col-resizer,.rmd-hover-actions,.rmd-ann-bubble,.rmd-ann-popover";
 const MERMAID_SEL = "g.node,g.cluster,g.actor";
 const UI_SEL =
-  ".rmd-ann-bubble,.rmd-ann-popover,.rmd-ann-drawer,.rmd-ann-pill,.rmd-hover-actions,.rmd-col-resizer,.block-language-mermaid svg";
+  ".rmd-ann-bubble,.rmd-ann-popover,.rmd-ann-drawer,.rmd-ann-pill,.rmd-hover-actions,.rmd-col-resizer,.block-language-mermaid svg,.mermaid svg";
 
 export interface ReadingAnnotatorCallbacks {
   resolveAnchor: (hint: AnnotationAnchorHint) => Promise<ResolvedAnnotationAnchor>;
@@ -383,8 +383,14 @@ export function createReadingAnnotator(
   };
 
   const findMermaid = (line: number): Element | null => {
-    const bs = previewEl.querySelectorAll(".block-language-mermaid");
-    if (!bs.length) return null;
+    const raw = previewEl.querySelectorAll(".block-language-mermaid, .mermaid");
+    if (!raw.length) return null;
+    const seen = new Set<Element>();
+    const bs: Element[] = [];
+    for (let i = 0; i < raw.length; i++) {
+      const outer = raw[i].closest(".block-language-mermaid") || raw[i];
+      if (!seen.has(outer)) { seen.add(outer); bs.push(outer); }
+    }
     let best: Element | null = null, span = Infinity;
     for (let i = 0; i < bs.length; i++) {
       const b = lineBounds(bs[i], previewEl);
