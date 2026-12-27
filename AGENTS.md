@@ -10,24 +10,25 @@ Pure client-side Obsidian plugin (`readable-md`, **Readable MD — Smart Tables 
 - **Typecheck**: `npx tsc --noEmit`
 - **Build (`main.js` + root `styles.css`)**: `npm run build` (`esbuild --target=es2018`, CJS)
 - **Unit + Compat Ratchet tests**: `npm test` (`vitest run`; includes `tests/compat-ratchet.test.ts`)
-- **Playwright Visual Gate**: `npm run test:visual` (local Chromium across 9 viewport profiles + `QC-01`–`QC-13`)
+- **Playwright Visual Gate**: `npm run test:visual` (local Chromium across 9 viewport profiles + `QC-01`–`QC-14`)
 - **Deploy to Vault (Safe Preview / Apply)**: `bash scripts/install-to-vault.sh --vault /path/to/vault` (default `--dry-run`; pass `--apply` to copy `manifest.json`, `main.js`, `styles.css`)
 
 ## 2. Two-Layer Module Ownership Map (Zero Circular Imports)
 
 - **Shared Immutable Contracts**: `src/types.ts`, `src/constants.ts` (zero `obsidian` imports)
 - **Backend / Pure Core (`NO obsidian import`)**:
-  - `src/storage/settings-schema.ts` (18 synced `data.json` keys + `version`, defensive merge/clamp)
+  - `src/storage/settings-schema.ts` (19 synced `data.json` keys + `version`, defensive merge/clamp)
   - `src/storage/device-storage.ts` (`DeviceStorageAdapter`: `v1.16.x` native `app.loadLocalStorage`/`saveLocalStorage` + `<1.8.7` vault-scoped `window.localStorage` fallback)
   - `src/table/sizer.ts` (CJK `1.85x`, KaTeX/media width, `P85` 4-tier sizing, T4 numeric align, shared `extractCellVisibleText`)
   - `src/table/breakout-math.ts` (3-zone symmetrical breakout + 4K integer `deltaPx = Math.floor(...)` + T3 scroll branch truth table)
   - `src/table/micro-actions.ts` (Phase 3 pure memory tri-state sort + clean TSV serializer)
+  - `src/table/column-resizer.ts` (Phase 4 `T7` pure zero-coupling adjacent-pair column resize math + reusable DOM/pointer splitter controller for Reading View, Modal & Redline-R3 external LP overlay)
 - **Frontend / Pipelines, UI & Styles**:
   - `src/table/breakout.ts` (leaf `ResizeObserver` rAF batching + `2px` hysteresis)
-  - `src/table/freeze-scroll.ts` (T3 `.rmd-scroll-none`/`-x`/`-2d` + T5 left/right overflow shadows)
-  - `src/table/reading-pipeline.ts` (Reading View `MarkdownPostProcessor`, 2-layer host, T6 hover pill)
-  - `src/table/live-preview-pipeline.ts` (CM6 `.cm-table-widget` `childList` observer + `:focus-within` lock)
-  - `src/table/fullscreen-modal.ts` (T6 `min(94vw, max(720px, var(--rmd-modal-target-w, 94vw)))` modal)
+  - `src/table/freeze-scroll.ts` (T3 `.rmd-scroll-none`/`-x`/`-2d`, T5 left/right overflow shadows, T7 sticky `col 0` seam re-anchor)
+  - `src/table/reading-pipeline.ts` (Reading View `MarkdownPostProcessor`, 2-layer host, T6 hover pill, T7 header seam splitter)
+  - `src/table/live-preview-pipeline.ts` (CM6 `.cm-table-widget` `childList` observer, `:focus-within` lock, T7 lazy external `.rmd-lp-resizer-layer`)
+  - `src/table/fullscreen-modal.ts` (T6 `min(94vw, max(720px, var(--rmd-modal-target-w, 94vw)))` modal + T7 column splitter)
   - `src/prose/{wide-media,diagram-zoom-modal,readability-flags,properties-compact}.ts` (`M1`–`M6`)
   - `src/settings.ts` (Chinese Settings Tab), `src/main.ts` (lifecycle/commands), `styles/styles.css` (authored CSS SSOT)
 
@@ -43,8 +44,8 @@ Pure client-side Obsidian plugin (`readable-md`, **Readable MD — Smart Tables 
 
 - `.agents/rules/runtime-compat-and-redlines.md` — Always-on ES2018/Chr-85 banlists, `DeviceStorageAdapter` seam, `< 35 KB` bundle ratchet, `DeferredView` & `.bases-view` guards.
 - `.agents/rules/obsidian-dom-and-ui-charter.md` — Dual-pipeline DOM contract, 6 Gate-0 Seam Locks, modal width formula, `stickyHeaderMode` truth table, z-index `< 10` ladder, UX & E-Ink rules.
-- `docs/plans/README.md` — Master 4-phase DAG, parallel file locks, 100% requirement traceability, live status ledger.
-- `docs/DECISIONS_AND_LESSONS.md` — ADRs `D-001`–`D-007` and pitfalls/lessons `L-001+`.
+- `docs/plans/README.md` — Master 5-phase DAG, parallel file locks, 100% requirement traceability (`T1`–`T7`, `M1`–`M6`, `QC-01`–`QC-14`), live status ledger.
+- `docs/DECISIONS_AND_LESSONS.md` — ADRs `D-001`–`D-009` and pitfalls/lessons `L-001+`.
 
 ## 5. Atomic Git, Blast Radius & Plan-Update Discipline
 

@@ -124,6 +124,24 @@ Each architectural, engineering, or governance decision is recorded using the st
 
 ---
 
+### `D-009` — Phase 4 (`T7`) Adjacent-Pair Zero-Coupling Manual Header Column Width Splitter
+
+- **ID**: `D-009`
+- **Phase**: Phase 4 (`T7`) — Design Gate Approval (`#73`–`#74`)
+- **Context**: Users need to drag column-header dividers (`col-resize`) directly in Reading View, CM6 Live Preview, and the Fullscreen Table Modal to fine-tune adjacent column proportions on the fly without mutating Markdown source, distorting unrelated columns, shifting 4K symmetrical breakout margins, breaking sticky headers/columns, or violating CM6 Live Preview Redline R3.
+- **Root Cause / Rationale**: Naive single-column drag resizing (`width += dx` on one `th`) cascades width changes across all subsequent columns, triggers `table-layout: auto` reflow, and shifts breakout geometry. Wrapping CM6 `table.table-editor` or injecting `<colgroup>` breaks Obsidian Live Preview editing. By locking `.rmd-manual-resized` (`table-layout: fixed !important; box-sizing: border-box !important`), fixing `tableOuterWidthPx`, and conserving adjacent-pair sum $W_i' + W_{i+1}' = W_i^{(0)} + W_{i+1}^{(0)}$ in pure math (`computeAdjacentColumnResize()`), every non-adjacent column $k \notin \{i, i+1\}$ and the table outer width stay at `0.00 px` drift while reusing a single zero-`obsidian` controller (`src/table/column-resizer.ts`) within `D-008` budget headroom.
+- **Resolution / Reuse Rule**:
+  1. **Zero-Coupling Pair-Sum Physics**: On `pointerdown`, snapshot `tableOuterWidthPx` and `colWidths[0..N-1]`, stamp `.rmd-manual-resized`, lock `table.style.width = table.style.minWidth = ${tableOuterWidthPx}px`, release stale `<col>`/`th` `min-width: 0px`, and conserve $W_i' + W_{i+1}' = W_i^{(0)} + W_{i+1}^{(0)}$ with zero-jump per-column floor $\min(48, W_c^{(0)})$. Sync `--rmd-sticky-col-w` live on seam `0`, suppress `T6` sort for `250ms` after drag release (`wasTableRecentlyResized()`), restore `P85` auto sizing on `dblclick`, and exclude `"rmd-col-resizer"` from `extractCellVisibleText()` (`SKIPPED_CLASSES`).
+  2. **Sticky `th` Stacking & DOM-Order Seam Anchoring**: Mount seam `i` (`0..N-2`) on `th[i+1]` (`left: -6px`, `opacity: 0` at rest) and dynamically re-anchor seam `0` onto `th[0].rmd-sticky-col` (`right: -6px`, `.rmd-col-resizer--right`) via `syncStickySeamAnchor()` when column freeze is active.
+  3. **Lossless CM6 Live Preview (Redline R3)**: Mount a lazy on-hover `.rmd-lp-resizer-layer` on `.cm-table-widget` outside `.table-wrapper > table.table-editor` (`0` idle nodes -> keeps `tests/live-preview-safety.test.ts` `observerCallbackCount === 0` unmodified), clear `8px` top `.table-col-drag-handle`, and hide under `:focus-within` / `.rmd-lp-editing`.
+  4. **Binding Implementation Seam Locks (`T7-A`, `T7-B`, `T7-C`)**:
+     - **`T7-A` (`live-preview-pipeline.ts` `focusout` vs `refreshAll`)**: Separate `preserveManual` from `force` in `processWidget(entry, widget, force, preserveManual)` so `scheduleFocusOutRefresh()` re-runs `analyzeTable` (stamping `.rmd-col-numeric` on new rows and detecting `colCount`/`hasSpan` changes) while preserving `ManualResizeState` when `colCount` is unchanged, whereas `refreshAll()` (`preserveManual = false`) explicitly resets manual locks.
+     - **`T7-B` (Sticky `thead th` Z-Index Safety)**: Do **NOT** elevate the entire `th.rmd-col-resizing-th` cell to `z-index: 6 !important` under `.rmd-sticky-head` (which would bleed a scrolled `th[2]` over pinned corner `th[0].rmd-sticky-col` at `z-index: 3` or `.rmd-hover-actions` at `z-index: 5`). The DOM-order anchor + `.rmd-col-resizer { z-index: 6; }` preserves `QC-01`/`QC-07` stacking invariants.
+     - **`T7-C` (Coarse Hit-Zone Scope & Modal Manual Clone)**: Scope `@media (pointer: coarse)` `width: 20px; left: -10px` strictly to `th > .rmd-col-resizer` (preventing `+4px` off-axis shift on LP overlay inline `leftPx` centered on `12px`), and in `FullscreenTableModal.onOpen()`, do not overwrite `cloned.style.minWidth` with `sizingResult.tableMinWidthPx` when `cloned` already carries `.rmd-manual-resized` (restore `sizingResult` widths on modal `dblclick` reset).
+- **Verification Evidence**: Design Gate approval (`#74`), `docs/plans/phase-4-manual-column-resize.md`, `docs/DESIGN.md` (§3.3, §4.1–4.2, §5.5, §5.7, `QC-14`), `docs/01_obsidian_readable_md_architecture_and_design.md` (§5.1 `T7`, §6.1 `enableManualColumnResize`).
+
+---
+
 ## (B) Pitfalls, Obstacles & Lessons Learned (`L-001+`)
 
 *Entries are appended chronologically as real obstacles, regressions, or architectural seam hazards are caught and resolved during MISSION I and MISSION II.*

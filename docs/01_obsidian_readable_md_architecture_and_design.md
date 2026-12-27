@@ -208,7 +208,7 @@ sequenceDiagram
 
 围绕“如何让 Obsidian 里的复杂 `.md` 技术与知识文档读起来像现代精排出版物一样轻松”，结合 `notesync` 已验证经验与现代 Chromium 排版能力，梳理出以下**值得纳入项目路线图的高价值阅读性特征**，按 **表格深度增强（T 系列）** 与 **Markdown 全局长文阅读增强（M 系列）** 分类分级：
 
-### 5.1 表格阅读性深度增强特性（`T1` – `T6`）
+### 5.1 表格阅读性深度增强特性（`T1` – `T7`）
 
 | 编号 | 优先级 | 特性名称 | 解决的真实阅读痛点 | 核心工程实现要点（遵循零噪音原则） |
 | :--- | :---: | :--- | :--- | :--- |
@@ -218,6 +218,7 @@ sequenceDiagram
 | **T4** | **P1** | **数值/百分比/量纲列自动右对齐与全表 `tabular-nums`** | 未手写 `---:` 的指标、金额、延迟毫秒数参差不齐，难以纵向快速比对数量级 | §2.3 规则；全表启用等宽数字字形，自动识别 `>= 80%` 纯数值/单位列右对齐，尊重作者显式对齐 |
 | **T5** | **P1** | **横向溢出渐隐阴影指示器 + 桌面行悬浮视线导引** | 隐藏式滚动条下用户不知道右侧还有隐藏列；超宽表从左扫到右容易串行 | 仅在 `.is-overflowing-x` 表格上根据 `scrollLeft` 动态切换左右 `12px` 柔和边缘阴影（滚到底即消）；桌面指针悬浮 `tr:hover` 提供极克制的低对比行底色导引，6 行以上长表提供可选 `2.5%` 极淡偶行底纹 |
 | **T6** | **P2** | **Reading View 零驻留按需微交互（只读排序 / `⤢` 全屏检视 / 复制 TSV）** | 阅读态想按某列指标高低排个序，或 12 列超大表想全屏展开细看，或复制到 Excel 带着转义竖线 `\|` | **零常驻工具条**：① Reading View 点击表头即可内存态升/降序/复位（绝不改 `.md` 文件）；② 仅当鼠标移入大表右上角热区时浮现极简半透明 `⤢`（`94vw × 90vh` 模态框全屏查看，`Esc` 关闭）与 `复制 TSV` 图标 |
+| **T7** | **P1/P2** | **表头分隔条按需悬浮与相邻双列零联动拖拽调宽** | 智能 `P85` 分配已覆盖 90% 场景，但个别表格仍需临时微调相邻两列比例；而原生 `table-layout: auto` + 百分比改动一列会连带挤压全表其余列并引起破栏抖动 | **零噪音 + 严格双列守恒**：① 静止态 `opacity: 0` 零驻留；鼠标移至表头相邻单元格边界（`12px` 热区）时浮现 `col-resize` 垂直胶囊分隔条；② `pointerdown` 快照全表像素宽 $W_0 \dots W_{N-1}$ 与总宽 $W_{\text{table}}$，切换 `table-layout: fixed`（`.rmd-manual-resized`）并执行配对守恒 $W_i' + W_{i+1}' = W_i^{(0)} + W_{i+1}^{(0)}$（单列下限 $\min(48, W_c^{(0)})$ 防点击跳变），**保证所有非相邻列 $k \notin \{i, i+1\}$ 与表格总宽、破栏中轴偏移均为 `0.00 px`**；③ 被收窄的紧凑/数值列自动启用安全折行（`white-space: normal !important; overflow-wrap: anywhere;`），拖拽首列边界实时同步 `--rmd-sticky-col-w`，松手 `250ms` 内抑制 `T6` 误排序，双击分隔条恢复自动 `P85` 列宽；④ 阅读视图与全屏弹窗直挂空文本 `aria-hidden="true"` 边界柄，Live Preview 在 `.cm-table-widget` 外侧（`.table-wrapper` 之外）按需悬浮独立覆层，**零侵入 `table.table-editor` 且 `:focus-within` 自动隐藏，100% 零 `.md` 改写** |
 
 ### 5.2 超出表格：值得同步纳入的 Markdown 全局阅读性增强特性（`M1` – `M6`）
 
@@ -261,6 +262,7 @@ sequenceDiagram
   "stickyFirstColumnOnOverflow": true,
   "enableOverflowShadows": true,
   "includeDataviewTables": false,
+  "enableManualColumnResize": true,
   "enableReadingViewSort": true,
   "enableTableFullscreenModal": true,
   "enableWideMermaidBreakout": true,
@@ -309,8 +311,9 @@ sequenceDiagram
 │   │   ├── sizer.ts                                         # CJK 1.85x + P85 四档列宽 + 数值列识别纯函数内核
 │   │   ├── breakout.ts                                      # 单叶 ResizeObserver 与三段式对称破栏几何计算
 │   │   ├── freeze-scroll.ts                                 # 二维冻结视口、吸顶分流与横向渐隐阴影控制
-│   │   ├── reading-pipeline.ts                              # MarkdownPostProcessor + 只读排序 / 全屏弹窗 / TSV 复制
-│   │   └── live-preview-pipeline.ts                         # CM6 .cm-table-widget 无损挂载与 :focus-within 冻结锁
+│   │   ├── column-resizer.ts                                # T7 表头相邻双列零联动拖拽调宽数学内核与无侵入控制器
+│   │   ├── reading-pipeline.ts                              # MarkdownPostProcessor + 只读排序 / 全屏弹窗 / TSV 复制 / T7 拖拽
+│   │   └── live-preview-pipeline.ts                         # CM6 .cm-table-widget 无损挂载、:focus-within 冻结锁与外部 T7 覆层
 │   └── prose/
 │       ├── wide-media.ts                                    # Mermaid / SVG 宽图对称破栏与点击放大检视
 │       └── readability-flags.ts                             # body 级 CSS 特性开关与本机墨水屏高对比模式切换
@@ -321,7 +324,8 @@ sequenceDiagram
 └── tests/
     ├── sizer.test.ts                                        # CJK 字宽、P85 抗离群值、数值列、KaTeX 节点去重单测
     ├── breakout.test.ts                                     # 对称破栏、行号槽避让、分屏窄窗与嵌套块隔离几何单测
-    └── live-preview-safety.test.ts                          # 零新增 DOM 包裹层与 :focus-within 编辑冻结契约单测
+    ├── live-preview-safety.test.ts                          # 零新增 DOM 包裹层与 :focus-within 编辑冻结契约单测
+    └── column-resizer.test.ts                               # T7 相邻双列守恒、非相邻列 0px 联动、防误排序与双击复位单测
 ```
 
 ---
@@ -346,3 +350,11 @@ sequenceDiagram
 ### Phase 3 — 渐进式微交互增强（P2 按需选装）
 - **交付范围**：`T6`（Reading View 点击表头只读临时排序、右上角悬浮 `⤢` 超宽表全屏精读弹窗、一键复制干净 TSV）+ `M5`（多属性笔记首屏渐进紧凑化）+ 设置面板精细调节项。
 - **验收标准**：未悬浮/未点击时界面保持 **0 额外按钮与 0 统计噪音**；所有微交互纯内存运行，`.md` 源文件哈希值前后 100% 一致。
+
+### Phase 4 — 手动表头相邻双列零联动调宽（`T7`）
+- **交付范围**：`T7`（表头边界按需悬浮拖拽分隔条、相邻双列配对守恒 $W_i' + W_{i+1}' = W_i^{(0)} + W_{i+1}^{(0)}$ 与非相邻列 `0.00 px` 零联动锁定、被收窄列安全多行折行、2D 冻结首列 `--rmd-sticky-col-w` 实时同步、拖拽释放防 `T6` 误排序、双击恢复 `P85` 自动列宽、Reading View + Fullscreen Modal + Redline-R3 安全 CM6 Live Preview 外部悬浮覆层、设置项 `enableManualColumnResize`）。
+- **验收标准**：
+  1. 静止态界面 **0 视觉噪音**（`opacity: 0`），悬浮任意表头相邻列边界即显现 `col-resize` 胶囊柄；
+  2. 拖拽边界 $i$ 时，仅列 $i$ 与列 $i+1$ 互补变化且总和严格守恒，所有非相邻列 $k \notin \{i, i+1\}$、表格总宽及破栏中轴 `margin-left` 位移均为 **`0.00 px`**；
+  3. 窄列收窄后文本安全多行折行、零截断零重叠；拖拽后松手绝不误触 `T6` 排序；双击分隔条或执行刷新命令即恢复自动列宽；
+  4. CM6 Live Preview 绝不向 `table.table-editor` 或 `<th>` 注入任何子节点、`:focus-within` 自动隐藏且不遮挡 `.table-col-drag-handle`；全流程纯内存视图态、`.md` 原文零改写，且总产物满足 `D-008` 双预算红线（`< 35 KB` Gzip L9 且 `< 110 KB` raw UTF-8）。

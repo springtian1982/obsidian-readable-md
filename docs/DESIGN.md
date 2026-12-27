@@ -110,6 +110,8 @@ All plugin custom properties use the `--rmd-*` namespace, scoped to `body` (with
 | `--rmd-pill-bg` | Translucent hover pill fill | `rgba(255, 255, 255, 0.94)` | `rgba(35, 35, 35, 0.94)` | `#ffffff` (opaque) | `display: none` |
 | `--rmd-pill-border` | `var(--background-modifier-border, ...)` | `#d0d7de` | `#464646` | `2px solid #000000` | `display: none` |
 | `--rmd-pill-shadow` | Subtle elevation | `0 2px 6px rgba(15, 23, 42, 0.08)` | `0 2px 8px rgba(0, 0, 0, 0.45)` | `none` (`!important`) | `none` |
+| `--rmd-resizer-line` | `T7` `1px`/`2px` header seam guide line | `var(--interactive-accent, #6b5ce7)` | `var(--interactive-accent, #8b7cf6)` | `#000000` (`!important`, `2px` solid) | `none` (`display: none`) |
+| `--rmd-resizer-grip` | `T7` `4px × 18px` tactile grip capsule | `var(--interactive-accent, #6b5ce7)` | `var(--interactive-accent, #8b7cf6)` | `#0d5bd9` (`!important`, `1px solid #000000`) | `none` (`display: none`) |
 | `--rmd-scrollbar-track` | `var(--scrollbar-bg, transparent)` | `transparent` | `transparent` | `#ffffff` | `none` |
 | `--rmd-scrollbar-thumb` | `var(--scrollbar-thumb-bg, ...)` | `rgba(34, 34, 34, 0.18)` | `rgba(218, 218, 218, 0.20)` | `#000000` | `none` |
 | `--rmd-scrollbar-thumb-hover` | `var(--scrollbar-active-thumb-bg, ...)` | `rgba(34, 34, 34, 0.36)` | `rgba(218, 218, 218, 0.38)` | `#000000` | `none` |
@@ -149,7 +151,8 @@ All plugin z-index levels MUST strictly obey Obsidian's official layer ladder (`
 | | `--layer-status-bar` | `15` | Status bar |
 | | `--layer-sidedock` | `10` | Left/Right sidebars & pane resize handles |
 | | `--layer-cover` / `.view-header` | `5` (sibling above scroll container) | `.view-header` is a flex sibling outside `.markdown-preview-view` / `.cm-scroller`, so in-pane `z-index: 1..5` never overlaps the pane header |
-| **Plugin In-Pane Ladder** *(Strictly `< 10`)* | `.rmd-hover-actions` (Reading View `[⤢ \| TSV]` pill) | **`5`** | Highest element inside `.rmd-table-host`; always sits cleanly above sticky headers (`2`), sticky corner (`3`), and edge shadows (`4`), while remaining strictly `< --layer-sidedock (10)` and `< --layer-popover (30)`. |
+| **Plugin In-Pane Ladder** *(Strictly `< 10`)* | `.rmd-col-resizer`, `.rmd-lp-resizer-layer`, active `th.rmd-col-resizing-th` (`T7` header seam splitter) | **`6`** | Highest in-pane plugin interaction layer (`< --layer-sidedock: 10` and `< --layer-popover: 30`); ensures dragged seam guide lines float cleanly above sticky headers (`2`/`3`), T5 fade shadows (`4`), and adjacent cells without overlapping Obsidian chrome. Resting/hovered sticky `th` cells remain at `2`/`3` (never eclipsing T6 `.rmd-hover-actions: 5`). |
+| | `.rmd-hover-actions` (Reading View `[⤢ \| TSV]` pill) | **`5`** | Anchored on `.rmd-table-host` at `top: -21px; right: 6px;`; always sits cleanly above resting sticky headers (`2`), sticky corner (`3`), and edge shadows (`4`), while remaining strictly `< --layer-sidedock (10)` and `< --layer-popover (30)`. |
 | | `.rmd-table-host::before` & `::after` (T5 left/right fade shadows) | **`4`** | `pointer-events: none`; floats above sticky columns (`1`) and sticky header (`2`) edges without blocking clicks or text selection. |
 | | `thead th.rmd-sticky-col` (Top-Left Corner Intersection Cell) | **`3`** | Must sit strictly above BOTH sticky header row (`2`) and sticky first column body (`1`); MUST carry a **100% opaque** `--rmd-table-corner-bg` fill so scrolled headers and cells never bleed through! |
 | | `thead th` (Sticky Header Row) | **`2`** | Must sit above sticky first-column body cells (`1`) and normal `tbody` cells (`0`); MUST carry a **100% opaque** `--rmd-table-header-bg` fill. |
@@ -158,7 +161,8 @@ All plugin z-index levels MUST strictly obey Obsidian's official layer ladder (`
 
 ### 4.2 Stacking Context Safety Rules
 - **NEVER** set `isolation: isolate`, `transform`, `filter`, or `container-type` on `.markdown-preview-view`, `.markdown-preview-sizer`, `.cm-scroller`, or `.cm-content` (prevents trapping CM6 autocomplete popovers or breaking native `position: sticky`).
-- **Live Preview CM6 Handle Safety**: Because T6 hover pills (`.rmd-hover-actions`) are **Reading-View-only**, zero plugin overlays are injected inside `.cm-embed-block.cm-table-widget`. Obsidian's native `.table-col-btn`, `.table-row-btn`, `.table-col-drag-handle`, and `.table-row-drag-handle` remain untouched at their native stacking order and expand in exact geometric lockstep with `.cm-table-widget`.
+- **Sticky Header Seam DOM-Order Rule (`T7`)**: Because sticky `thead th` (`position: sticky; z-index: 2;`) creates an individual stacking context per cell, later DOM sibling `th[i+1]` paints over `th[i]`'s right overflow. Therefore, Reading View & Fullscreen Modal mount interior seam `i` (`0..N-2`) on **`th[i+1]` at `left: -6px`** so the full `12px` hit zone and `4px × 18px` capsule paint 100% unclipped over both `th[i]` and `th[i+1]`. The sole exception is seam `0` when `th[0]` carries `.rmd-sticky-col` (`z-index: 3 > 2`), where seam `0` mounts on **`th[0]` at `right: -6px`** (`.rmd-col-resizer--right`) so it stays pinned and unclipped above `th[1]`.
+- **Live Preview CM6 Handle Safety**: T6 hover pills (`.rmd-hover-actions`) remain **Reading-View-only**. For `T7` manual column resizing in Live Preview, **ZERO** DOM nodes are injected inside `table.table-editor`, `<th>`, or `.table-cell-wrapper`. Instead, a lightweight `.rmd-lp-resizer-layer` (`pointer-events: none; z-index: 6;`) mounts lazily on pointer hover directly on `.cm-embed-block.cm-table-widget` (`.rmd-lp-table-host`, outside `.table-wrapper`), with each `12px` `.rmd-lp-col-resizer` offset `8px` below the top header edge to clear Obsidian's `.table-col-drag-handle` zone, and hides unconditionally while `:focus-within` / `.rmd-lp-editing` is active. Obsidian's native `.table-col-btn`, `.table-row-btn`, `.table-col-drag-handle`, and `.table-row-drag-handle` stay untouched and expand in exact geometric lockstep with `.cm-table-widget`.
 
 ---
 
@@ -284,6 +288,7 @@ Clean unboxed Obsidian native `Setting` rows separated by `1px solid var(--rmd-b
 | | `stickyFirstColumnOnOverflow` | 超宽长表同步冻结首列 | Toggle | `true` |
 | | `enableOverflowShadows` | 横向溢出渐隐阴影提示 | Toggle | `true` |
 | | `includeDataviewTables` | 纳管 Dataview 查询表格 | Toggle (description notes T6 sort remains disabled for Dataview) | `false` |
+| | `enableManualColumnResize` | 表头拖拽手动微调列宽 | Toggle (hover boundary seam between header cells to resize adjacent pair with zero coupling; double-click to reset) | `true` |
 | **二、阅读态按需微交互** | `enableReadingViewSort` | 点击表头临时排序（只读） | Toggle | `true` |
 | | `enableTableFullscreenModal` | 悬浮全屏精读与复制 TSV | Toggle | `true` |
 | **三、全局长文阅读增强** | `enableWideMermaidBreakout` | 宽幅 Mermaid / SVG 图表破栏与点击放大 | Toggle | `true` |
@@ -317,11 +322,32 @@ Clean unboxed Obsidian native `Setting` rows separated by `1px solid var(--rmd-b
     - Modern (`Chrome 121+`, incl. active Obsidian `v1.16.x` desktop): `@supports (scrollbar-width: thin) { scrollbar-width: thin; scrollbar-color: var(--rmd-scrollbar-thumb) var(--rmd-scrollbar-track); }`
     - Legacy Fallback (`Chrome 85–120`, incl. Onyx Boox Nova3 Color Android 10 WebView & Obsidian `1.5.x`): `@supports not (scrollbar-color: auto)` -> `6px × 6px` `::-webkit-scrollbar`, transparent track, `border-radius: 999px` thumb with `1px solid transparent; background-clip: padding-box;` (exact `notesync` `app.css` pattern).
 
+### 5.7 Component G — `T7` Header Seam Holder & Zero-Coupling Adjacent Column Splitter
+
+- **Zero-Noise At-Rest Discipline (`Redline R4`)**:
+  - **100% invisible at rest (`opacity: 0`)** with empty `textContent === ""` and `aria-hidden="true"` so `extractCellVisibleText()`, TSV copy, sort keys, and browser clipboard selection remain 100% clean.
+  - Mounted ONLY on interior column boundaries `i ∈ [0, N-2]` (`colCount >= 2`, non-spanned, headered tables; skipped under `.print` and `.bases-view`).
+- **Hit-Zone & Visual Capsule Geometry**:
+  - **Hit zone**: `12px` wide (`left: -6px` on `th[i+1]`, or `right: -6px` on `th[0].rmd-sticky-col`; expands to `20px` / `-10px` under `@media (pointer: coarse)`), `cursor: col-resize`, `touch-action: none`, `user-select: none`.
+  - **Visual seam indicator on `:hover` / `.is-dragging`**: `1px` vertical guide line (`::before`, centered `left: 50%; margin-left: -0.5px`, widening to `2px` / `margin-left: -1px` while `.is-dragging`) in `--rmd-resizer-line` + centered **`4px × 18px` rounded grip capsule** (`.rmd-col-resizer-grip`, `border-radius: 999px`) in `--rmd-resizer-grip`.
+  - **Global drag lock**: While dragging, stamp `body.rmd-is-col-resizing { cursor: col-resize !important; user-select: none !important; }` and `th.rmd-col-resizing-th { z-index: 6 !important; }`; always clear in `pointerup`/`pointercancel`/`blur`.
+- **Zero-Coupling Physics & Safe Narrowed-Column Wrapping**:
+  - On first drag, lock `table.rmd-manual-resized` to `table-layout: fixed !important; box-sizing: border-box !important;` with locked `width = minWidth = W_table_outer` and explicit pixel widths on every column (`min-width: 0px`), conserving $W_i' + W_{i+1}' = W_i^{(0)} + W_{i+1}^{(0)}$ with per-column floor $\min(48,\ W_c^{(0)})$ so narrow columns never jump on click and all $k \notin \{i, i+1\}$ move **`0.00 px`**.
+  - On `.rmd-manual-resized`, unlock safe multi-line wrapping on all `th`/`td` (`white-space: normal !important; overflow-wrap: anywhere; word-break: normal;`) while preserving `.rmd-col-numeric` right alignment & `tabular-nums`, preventing text clipping or adjacent-column bleed when compact/numeric columns are narrowed.
+  - Dragging seam `0` on `.rmd-has-sticky-col` updates `--rmd-sticky-col-w: ${Math.round(W_0')}px` live on `.rmd-table-host` so the T5 left fade shadow tracks the frozen boundary seamlessly.
+  - **T6 Sort Coexistence & Double-Click Reset**: `pointerdown`/`click`/`dblclick` call `e.stopPropagation(); e.preventDefault();` AND a `250ms` post-drag suppression window prevents synthesized header `click` events from triggering `T6` sort. Double-clicking any seam handle removes `.rmd-manual-resized` and restores `SmartTableSizer` (`P85`) widths.
+- **CM6 Live Preview External Overlay Geometry (Redline R3 Safe)**:
+  - `.rmd-lp-table-host { position: relative; }` hosts a lazily mounted `.rmd-lp-resizer-layer` (`position: absolute; top: 0; left: 0; width: 0; height: 0; overflow: visible; pointer-events: none; z-index: 6;`) outside `.table-wrapper > table.table-editor`.
+  - Each `.rmd-lp-col-resizer` (`pointer-events: auto; width: 12px;`) is positioned at `left = th[i].right - widgetRect.left - 6`, `top = th[i].top - widgetRect.top + 8px` (clearing Obsidian's top `.table-col-drag-handle`), `height = max(16, th[i].height - 8px)`, and hidden whenever clipped outside `.table-wrapper` horizontal bounds or when `.rmd-lp-table-host:focus-within` / `.rmd-lp-editing` is active.
+- **E-Ink & Print Rules**:
+  - **E-Ink (`body.rmd-eink-mode`)**: Functional for stylus/mouse drag with `transition: none !important`, `2px` solid `#000000` seam guide line, and `#0D5BD9` `4px × 20px` capsule (`border: 1px solid #000000; border-radius: 2px; box-shadow: none !important`).
+  - **Print (`@media print` & `.print`)**: Hide `.rmd-col-resizer` and `.rmd-lp-resizer-layer` (`display: none !important`) AND reset `table.rmd-manual-resized` back to `width: 100% !important; min-width: 0 !important; max-width: 100% !important; table-layout: auto !important;` so PDF exports never clip off-page.
+
 ---
 
 ## 6. Dense Layout Visual Inspection Checklist (MISSION II Playwright Gate)
 
-In MISSION II, `qa-visual` MUST run the local Obsidian DOM Playwright visual verification suite across **all 9 viewport/theme profiles** (including **4K Desktop Single-Pane & Split-Pane** per `D-007`) AND capture + visually inspect **13 zoomed dense-region crops (`QC-01` – `QC-13`)**. Any visual defect (overlap, clipping, text collision, missing border, unexpected overflow, contrast failure, 4K modal overstretch, or subpixel border blur) is a **hard release blocker**.
+In MISSION II, `qa-visual` MUST run the local Obsidian DOM Playwright visual verification suite across **all 9 viewport/theme profiles** (including **4K Desktop Single-Pane & Split-Pane** per `D-007`) AND capture + visually inspect **14 zoomed dense-region crops (`QC-01` – `QC-14`)**. Any visual defect (overlap, clipping, text collision, missing border, unexpected overflow, contrast failure, 4K modal overstretch, subpixel border blur, or non-adjacent column coupling during `T7` drag) is a **hard release blocker**.
 
 ### 6.1 Required Playwright Viewport & Theme Matrix
 
@@ -337,7 +363,7 @@ In MISSION II, `qa-visual` MUST run the local Obsidian DOM Playwright visual ver
 | `VP-MOBILE` | `390 × 844` | `.theme-light` | 1-col `<= 360px` cap, zero page-level horizontal overflow, Settings stacking |
 | `VP-PRINT` | `794 × 1123` (A4) | `emulateMedia({ media: "print" })` + `.print` | PDF export width lock (`100%`), zero margin clipping, static table headers |
 
-### 6.2 Mandatory 13-Point Dense-Zone Zoom-Crop Audit (`QC-01` – `QC-13`)
+### 6.2 Mandatory 14-Point Dense-Zone Zoom-Crop Audit (`QC-01` – `QC-14`)
 
 | Check ID | Dense Target Region (Zoom Crop) | Test Scenario & Scroll State | Quantitative & Visual Pass Criteria |
 | :-: | :--- | :--- | :--- |
@@ -354,6 +380,7 @@ In MISSION II, `qa-visual` MUST run the local Obsidian DOM Playwright visual ver
 | **`QC-11`** | **Context Isolation & Print / PDF Fallback** | Table nested inside `.callout`, `blockquote`, `li`, `.hover-popover`, plus `VP-PRINT` (`@media print` & `.print`) | Nested tables have `marginLeft === 0` and `right <= parent.right` (never break out of callout/list); under `VP-PRINT`, breakout tables reset to `width: 100%; marginLeft: 0`, `position: static` on `thead th`, zero clipped columns, zero hover pills or overflow shadows. |
 | **`QC-12`** | **KaTeX + Inline Image + Tabular Numeric Auto-Align** | Table mixing `.katex-html` + hidden `.katex-mathml`, `<img>` (`120px`), `¥12,450.50` / `98.4%` / `1.2 ms`, explicit `:---:` centered col, and bare semver `1.13.0` / IPv4 `127.0.0.1` / date `2026-12-26` | KaTeX column is NOT over-widened by hidden `.katex-mathml`; image column fits `120px` cleanly; currency/percent/ms columns auto right-align (`text-align: right; tabular-nums`); explicit center col stays centered; semver, IPv4, and ISO dates stay **left-aligned** with `tabular-nums`. |
 | **`QC-13`** | **4K Display Ergonomics, Integer-Pixel Symmetry & Modal Anti-Overstretch (`D-007`)** | `VP-4K-SINGLE` (`2560×1440 @ 1.5x` & `3840×2160`) + `VP-4K-SPLIT` (`2×1280px`) with 6-col (`W_ideal ~ 1320px`) and 14-col (`W_ideal ~ 2900px`) tables | Default cap holds 14-col table cleanly at integer `1440px`; local override `2400` / `0` unlocks wider breakout without writing `data.json`; computed `marginLeftPx` is strictly an integer (`Number.isInteger(marginLeftPx)`) with crisp `1px` borders under `1.5x` DPR; in `VP-4K-SPLIT` neither pane bleeds across the split divider; in Fullscreen Modal on `3840px` viewport, 6-col table stays centered at `~1384px` (zero `3600px` empty-chasm overstretch) while 14-col table utilizes up to `94vw`. |
+| **`QC-14`** | **`T7` Manual Header Column Splitter Zero-Coupling, Sticky Sync & Live Preview Overlay** | Reading View (`VP-DESKTOP-LIGHT` & `VP-DESKTOP-DARK`), 2D Sticky Col 0 (`.rmd-scroll-2d`), Fullscreen Modal, CM6 Live Preview (`VP-SPLIT-GUTTER`), E-Ink (`VP-EINK-LANDSCAPE`), and Print (`VP-PRINT`) | ① At rest: all `.rmd-col-resizer` handles have `opacity === 0` (`0` visual noise, empty text); hovering seam `1` reveals centered `4px × 18px` capsule + `1px` guide line (`100%` unclipped across sticky `th` boundaries). ② Dragging seam `1` by `+60px`: `|ΔW_1 - 60| <= 0.5px`, `|ΔW_2 + 60| <= 0.5px`, `|(W_1' + W_2') - (W_1 + W_2)| <= 0.5px`, **every non-adjacent column $k \notin \{1, 2\}$ drifts `<= 0.5px` (target `0.00px`)**, total `table` width & breakout `marginLeftPx` drift `<= 0.5px` (`0.00px`), and `T6` `aria-sort` stays unchanged on release. ③ Narrowing a compact/numeric column to `48px` wraps safely multi-line with zero horizontal text bleed into adjacent columns. ④ Dragging seam `0` on `.rmd-scroll-2d.rmd-has-sticky-col` updates `--rmd-sticky-col-w` in lockstep with `th[0].width`. ⑤ `dblclick` restores `SmartTableSizer` widths and clears `.rmd-manual-resized`. ⑥ CM6 Live Preview mounts `.rmd-lp-resizer-layer` strictly outside `table.table-editor` (`0` nodes inside `table.table-editor` / `<th>`), clears top `8px` `.table-col-drag-handle` zone, hides under `:focus-within`, and preserves manual widths across cell edits. ⑦ E-Ink renders solid `#000000`/`#0D5BD9` handle with `transitionDuration === "0s"`; Print hides all handles and resets `.rmd-manual-resized` to `100%` width. |
 
 ---
 
