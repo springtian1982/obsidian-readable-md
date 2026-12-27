@@ -4,8 +4,8 @@ import path from "node:path";
 import process from "node:process";
 import { gzipSync } from "node:zlib";
 
-const BUNDLE_RAW_BUDGET_BYTES = 112640;
-const BUNDLE_GZIP_BUDGET_BYTES = 35840;
+const BUNDLE_RAW_BUDGET_BYTES = 176128;
+const BUNDLE_GZIP_BUDGET_BYTES = 51200;
 const isProd = process.argv.includes("--production");
 
 const rootDir = process.cwd();

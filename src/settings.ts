@@ -14,6 +14,7 @@ import {
 import type ReadableMdPlugin from "./main";
 import { sanitizeNullableBreakoutCap } from "./storage/settings-schema";
 import type {
+  AnnotationStorageMode,
   DeviceBreakoutOverride,
   EinkMode,
   ReadableMdSettings,
@@ -237,7 +238,7 @@ export class ReadableMdSettingTab extends PluginSettingTab {
     }
     syncDeviceCapUi();
 
-    // Section 2: Synced Vault Settings (19 keys, data.json)
+    // Section 2: Synced Vault Settings (22 keys, data.json)
     const syncHead = containerEl.createDiv({ cls: "rmd-settings-section-head" });
     syncHead.createEl("h3", { text: "跨设备全库共享设置" });
     syncHead.createSpan({
@@ -371,6 +372,27 @@ export class ReadableMdSettingTab extends PluginSettingTab {
     );
     this.addToggles(syncGroup, [
       ["enableThinScrollbars", "极细主题融合滚动条", "为表格与代码块横向滚动启用极细滚动条。"],
+    ]);
+
+    syncGroup.createDiv({ cls: "rmd-settings-group-title", text: "四、AI 审阅批注（零修改原文）" });
+    this.addToggles(syncGroup, [
+      ["enableAnnotationSuite", "启用 AI 审阅批注套件", "零修改原文，通过独立 .annotations.md 旁注清单配合 AI 迭代修订。"],
+    ]);
+    this.addDd(
+      syncGroup,
+      "批注文件存储位置",
+      "镜像库或只读目录会自动回退至插件目录，避免冲突与覆盖。",
+      [
+        ["sidecar-first", "同目录优先（镜像库自动转存插件目录）"],
+        ["plugin-dir", "始终存于插件目录"],
+      ],
+      st.annotationStorageMode,
+      async (v) => {
+        await p.saveSettings({ annotationStorageMode: v as AnnotationStorageMode });
+      }
+    );
+    this.addToggles(syncGroup, [
+      ["showAnnotationIndicator", "阅读视图右上角显示批注入口胶囊", "显示轻量入口开关；关闭后仍可通过命令面板启用审阅模式。"],
     ]);
 
     // Independent bottom resets (Vault data.json vs Device localStorage)

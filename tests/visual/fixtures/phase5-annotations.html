@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Obsidian Readable MD — Phase 5 AI Annotations (QC-15 &amp; QC-16)</title>
+  <link rel="stylesheet" href="./obsidian-base.css" />
+  <style>
+    /* Minimal fixture helpers matching Obsidian Reading View & CM6 Live Preview */
+    .cm-table-widget .cm-editor {
+      display: block;
+    }
+    .cm-table-widget .cm-content {
+      max-width: none !important;
+      margin: 0 !important;
+      width: auto !important;
+    }
+    .cm-table-widget .cm-line[contenteditable="true"] {
+      outline: none;
+      min-height: 1.4em;
+      margin: 0;
+    }
+    .mermaid svg .node {
+      cursor: pointer;
+    }
+    /* Match Obsidian button/textarea neutral base inside standalone Chromium */
+    button {
+      font-family: inherit;
+    }
+    textarea {
+      font-family: inherit;
+    }
+  </style>
+</head>
+<body class="theme-light">
+  <div class="workspace">
+    <div class="workspace-split">
+      <!-- Reading View Leaf (QC-15A/B/C, QC-16A/B, E-Ink L-049, Print, Self-Annotation Guard) -->
+      <div class="workspace-leaf" id="leaf-reading">
+        <div class="workspace-leaf-content" data-type="markdown">
+          <div class="view-header">
+            <span class="view-header-title" id="reading-header-title">Phase5-AI审阅批注验收.md</span>
+            <span>A1–A4 · QC-15 / QC-16</span>
+          </div>
+          <div class="view-content">
+            <div class="markdown-reading-view" id="reading-view">
+              <div class="markdown-preview-view markdown-rendered is-readable-line-width" id="preview-pane">
+                <div class="markdown-preview-sizer markdown-preview-section" id="preview-sizer">
+                  <div class="el-h1" data-rmd-section="h1">
+                    <h1 id="h1-title">AI 审阅批注验收文档</h1>
+                  </div>
+
+                  <div class="el-p" data-rmd-section="intro">
+                    <p id="p-intro">本文用于验证单用户 Obsidian 到 AI Agent 的零修改原文审阅批注工作流，包含纯阅读零干扰默认态、六意图选区气泡、表格单元格语义锚定、Mermaid 节点拦截与侧边抽屉对称重居中。</p>
+                  </div>
+
+                  <div class="el-h2" data-rmd-section="h2-engine">
+                    <h2 id="h2-engine">一、核心引擎与排版参数</h2>
+                  </div>
+
+                  <div class="el-h3" data-rmd-section="h3-p85">
+                    <h3 id="h3-p85">1.1 分位数采样与表头策略</h3>
+                  </div>
+
+                  <div class="el-p" data-rmd-section="sizing">
+                    <p id="p-sizing">核心排版引擎采用 P85 分位数估算 CJK 列宽，确保绝大多数短中文表头保持单行清晰呈现，并在 4K 显示器上执行整数像素对称破栏。</p>
+                  </div>
+
+                  <div class="el-table" id="rv-wide-host" data-rmd-section="table">
+                    <table id="rv-wide-table">
+                      <thead>
+                        <tr>
+                          <th>模块编号</th>
+                          <th>组件名称</th>
+                          <th>核心职责说明</th>
+                          <th>配置标识契约</th>
+                          <th>阶段状态</th>
+                          <th>单次耗时</th>
+                          <th>覆盖率</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        <tr>
+                          <td>MOD-01</td>
+                          <td>列宽估算</td>
+                          <td>CJK 1.85 倍视觉权重与 P85 抗异常值采样</td>
+                          <td><code>smart_table_sizer_p85_v1</code></td>
+                          <td>已完成</td>
+                          <td>0.8 ms</td>
+                          <td>98.4%</td>
+                        </tr>
+                        <tr>
+                          <td>MOD-02</td>
+                          <td>对称破栏</td>
+                          <td>4K 整数像素对称扩展并保持中心轴共线</td>
+                          <td><code>breakout_layout_engine_v1</code></td>
+                          <td>验收中</td>
+                          <td>0.4 ms</td>
+                          <td>99.1%</td>
+                        </tr>
+                        <tr>
+                          <td>MOD-03</td>
+                          <td>二维冻结</td>
+                          <td>三分支滚动状态机与单边边框防丢线</td>
+                          <td><code>freeze_scroll_branch_v1</code></td>
+                          <td>已就绪</td>
+                          <td>0.6 ms</td>
+                          <td>97.6%</td>
+                        </tr>
+                        <tr>
+                          <td>MOD-04</td>
+                          <td>拖拽调宽</td>
+                          <td>相邻双列宽度守恒且其余列零联动</td>
+                          <td><code>adjacent_pair_resizer_v1</code></td>
+                          <td>已完成</td>
+                          <td>0.3 ms</td>
+                          <td>96.2%</td>
+                        </tr>
+                        <tr>
+                          <td>MOD-05</td>
+                          <td>审阅批注</td>
+                          <td>单轮无损 Markdown 侧车与零修改原文</td>
+                          <td><code>annotation_sidecar_v1</code></td>
+                          <td>本轮验收</td>
+                          <td>0.5 ms</td>
+                          <td>99.5%</td>
+                        </tr>
+                      </tbody>
+                    </table>
+                  </div>
+
+                  <div class="el-h2" data-rmd-section="h2-mermaid">
+                    <h2 id="h2-mermaid">二、架构流程图（Mermaid 节点批注）</h2>
+                  </div>
+
+                  <div class="block-language-mermaid" id="rv-mermaid-host" data-rmd-section="mermaid">
+                    <div class="mermaid">
+                      <svg id="rv-mermaid-svg" viewBox="0 0 1180 220" width="100%" style="max-width: 1180px;" role="img" aria-label="AI Annotation Pipeline">
+                        <g class="node default" id="flowchart-SmartTableSizer-0">
+                          <rect x="28" y="64" width="270" height="92" rx="8" fill="#e9f1fa" stroke="#1f4f82" stroke-width="2"></rect>
+                          <foreignObject x="44" y="84" width="238" height="52">
+                            <div xmlns="http://www.w3.org/1999/xhtml" style="text-align:center;font-size:15px;line-height:1.4;color:#111111;">
+                              <span class="nodeLabel"><strong>SmartTableSizer</strong><br/>CJK 1.85x · P85</span>
+                            </div>
+                          </foreignObject>
+                        </g>
+
+                        <line x1="298" y1="110" x2="394" y2="110" stroke="#475569" stroke-width="2"></line>
+                        <polygon points="394,110 382,103 382,117" fill="#475569"></polygon>
+
+                        <g class="node default" id="flowchart-BreakoutLayoutManager-1">
+                          <rect x="394" y="64" width="320" height="92" rx="8" fill="#f5f6f8" stroke="#334155" stroke-width="2"></rect>
+                          <foreignObject x="412" y="84" width="284" height="52">
+                            <div xmlns="http://www.w3.org/1999/xhtml" style="text-align:center;font-size:15px;line-height:1.4;color:#111111;">
+                              <span class="nodeLabel"><strong>BreakoutLayoutManager</strong><br/>4K Integer deltaPx</span>
+                            </div>
+                          </foreignObject>
+                        </g>
+
+                        <line x1="714" y1="110" x2="810" y2="110" stroke="#475569" stroke-width="2"></line>
+                        <polygon points="810,110 798,103 798,117" fill="#475569"></polygon>
+
+                        <g class="node default" id="flowchart-AnnotationStorage-2">
+                          <rect x="810" y="64" width="340" height="92" rx="8" fill="#d4f3df" stroke="#137a3a" stroke-width="2"></rect>
+                          <foreignObject x="828" y="84" width="304" height="52">
+                            <div xmlns="http://www.w3.org/1999/xhtml" style="text-align:center;font-size:15px;line-height:1.4;color:#111111;">
+                              <span class="nodeLabel"><strong>AnnotationStorage</strong><br/>Sidecar · Mirror Fallback</span>
+                            </div>
+                          </foreignObject>
+                        </g>
+                      </svg>
+                    </div>
+                  </div>
+
+                  <div class="el-h2" data-rmd-section="h2-summary">
+                    <h2 id="h2-summary">三、验收总结</h2>
+                  </div>
+
+                  <div class="el-p" data-rmd-section="summary">
+                    <p id="p-summary">审阅完成后点击「复制 AI 指令」即可将按行号从上到下排列的结构化修订清单粘贴给 AI Agent，原文文件全程零字节写入。</p>
+                  </div>
+
+                  <div class="el-p">
+                    <p>补充说明段落：桌面端宽屏打开右侧 320px 批注抽屉后，正文与宽表及 Mermaid 图表会在剩余阅读区重新居中，且页面横向零溢出；移动端及窄分屏自动切换为覆盖抽屉，打印与导出 PDF 时隐藏全部批注界面并清除高亮底色。</p>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- CM6 Live Preview Leaf (A4 QuickAnnotationModal & Zero LP Selection Bubble Verification) -->
+      <div class="workspace-leaf is-hidden" id="leaf-lp">
+        <div class="workspace-leaf-content" data-type="markdown">
+          <div class="view-header">
+            <span class="view-header-title">Phase5-实时预览快捷批注验收.md</span>
+            <span>CM6 Live Preview · A4</span>
+          </div>
+          <div class="view-content">
+            <div class="markdown-source-view mod-cm6 is-live-preview is-readable-line-width" id="lp-pane">
+              <div class="cm-editor">
+                <div class="cm-scroller" id="lp-scroller">
+                  <div class="cm-sizer">
+                    <div class="cm-gutters" id="lp-gutters">
+                      <div>1</div><div>2</div><div>3</div><div>4</div><div>5</div>
+                      <div>6</div><div>7</div><div>8</div><div>9</div><div>10</div>
+                      <div>11</div><div>12</div><div>13</div><div>14</div><div>15</div>
+                    </div>
+                    <div class="cm-contentContainer">
+                      <div class="cm-content" id="lp-content">
+                        <div class="cm-line"># AI 审阅批注验收文档</div>
+                        <div class="cm-line" id="lp-target-line">核心排版引擎采用 P85 分位数估算 CJK 列宽，确保绝大多数短中文表头保持单行清晰呈现。</div>
+                        <div class="cm-line">实时预览模式下划选文本绝不弹出浮动气泡，仅通过右键菜单或快捷键打开快捷批注弹窗。</div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    window.__rmdPhase5SourceLines = [
+      "# AI 审阅批注验收文档",
+      "",
+      "本文用于验证单用户 Obsidian 到 AI Agent 的零修改原文审阅批注工作流，包含纯阅读零干扰默认态、六意图选区气泡、表格单元格语义锚定、Mermaid 节点拦截与侧边抽屉对称重居中。",
+      "",
+      "## 一、核心引擎与排版参数",
+      "",
+      "### 1.1 分位数采样与表头策略",
+      "",
+      "核心排版引擎采用 P85 分位数估算 CJK 列宽，确保绝大多数短中文表头保持单行清晰呈现，并在 4K 显示器上执行整数像素对称破栏。",
+      "",
+      "| 模块编号 | 组件名称 | 核心职责说明 | 配置标识契约 | 阶段状态 | 单次耗时 | 覆盖率 |",
+      "| --- | --- | --- | --- | --- | --- | --- |",
+      "| MOD-01 | 列宽估算 | CJK 1.85 倍视觉权重与 P85 抗异常值采样 | `smart_table_sizer_p85_v1` | 已完成 | 0.8 ms | 98.4% |",
+      "| MOD-02 | 对称破栏 | 4K 整数像素对称扩展并保持中心轴共线 | `breakout_layout_engine_v1` | 验收中 | 0.4 ms | 99.1% |",
+      "| MOD-03 | 二维冻结 | 三分支滚动状态机与单边边框防丢线 | `freeze_scroll_branch_v1` | 已就绪 | 0.6 ms | 97.6% |",
+      "| MOD-04 | 拖拽调宽 | 相邻双列宽度守恒且其余列零联动 | `adjacent_pair_resizer_v1` | 已完成 | 0.3 ms | 96.2% |",
+      "| MOD-05 | 审阅批注 | 单轮无损 Markdown 侧车与零修改原文 | `annotation_sidecar_v1` | 本轮验收 | 0.5 ms | 99.5% |",
+      "",
+      "## 二、架构流程图（Mermaid 节点批注）",
+      "",
+      "```mermaid",
+      "flowchart LR",
+      "  A[SmartTableSizer] --> B[BreakoutLayoutManager]",
+      "  B --> C[AnnotationStorage]",
+      "```",
+      "",
+      "## 三、验收总结",
+      "",
+      "审阅完成后点击「复制 AI 指令」即可将按行号从上到下排列的结构化修订清单粘贴给 AI Agent，原文文件全程零字节写入。"
+    ];
+    window.__rmdPhase5SourceText = window.__rmdPhase5SourceLines.join("\n");
+    window.__rmdPhase5SectionMap = {
+      "h1": { lineStart: 0, lineEnd: 0 },
+      "intro": { lineStart: 2, lineEnd: 2 },
+      "h2-engine": { lineStart: 4, lineEnd: 4 },
+      "h3-p85": { lineStart: 6, lineEnd: 6 },
+      "sizing": { lineStart: 8, lineEnd: 8 },
+      "table": { lineStart: 10, lineEnd: 16 },
+      "h2-mermaid": { lineStart: 18, lineEnd: 18 },
+      "mermaid": { lineStart: 20, lineEnd: 24 },
+      "h2-summary": { lineStart: 26, lineEnd: 26 },
+      "summary": { lineStart: 28, lineEnd: 28 }
+    };
+  </script>
+</body>
+</html>

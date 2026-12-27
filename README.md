@@ -2,9 +2,9 @@
 
 面向 Obsidian 个人知识库（**4K 桌面高分屏 · 平板 · Onyx Boox 彩墨/墨水屏多端同步**）的纯渲染层 Markdown **智能表格列宽、对称破栏与长文阅读增强插件**。
 
-- **零源文件侵入**：100% 运行于 Obsidian 视图渲染层（Reading View + CodeMirror 6 Live Preview + PDF 导出安全回退），绝不改写任何 `.md` 原文。
+- **零源文件侵入**：100% 运行于 Obsidian 视图渲染层（Reading View + CodeMirror 6 Live Preview + PDF 导出安全回退），绝不改写任何 `.md` 原文；Phase 5 AI 审阅批注严格写入独立 `<note>.annotations.md` 旁注文件（镜像库/只读目录自动回退至插件目录），清空自动删档。
 - **兼容性基线**：主力桌面环境为 **Obsidian `v1.16.x`**，向下兼容 **`minAppVersion: "1.5.0"`** 与 **Android 10 WebView / Chromium `85.0.4178.0`**（ES2018 构建、零 runtime 依赖、无 `@layer`/`:has()`/`light-dark()`/`inset:`）。
-- **轻量双指标包体约束（`D-008`）**：发布载荷（`manifest.json` + `main.js` + `styles.css`）严格控制在 **`< 110 KB` UTF-8 原始体积**与 **`< 35 KB` Gzip L9 传输体积**以内。
+- **轻量双指标包体约束（`D-013`）**：发布载荷（`manifest.json` + `main.js` + `styles.css`）严格控制在 **`< 172 KB` UTF-8 原始体积**与 **`< 50 KB` Gzip L9 传输体积**以内。
 
 ---
 
@@ -31,16 +31,25 @@
 - **`M5` 多属性笔记首屏自动收拢**：在阅读态当属性项数超过阈值（默认 `0` 关闭，可设 `3–12` 项）时调用原生折叠状态收拢属性区，尊重用户手动展开/收起，不影响 Live Preview。
 - **`M6` 极细主题融合滚动条**：现代内核使用 `scrollbar-width: thin`，Chromium `85–120` 自动回退 `6px` 圆角 `::-webkit-scrollbar`。
 
+### AI 审阅批注与迭代修订套件（`A1`–`A4`）
+- **`A1` 无损单轮 `<note>.annotations.md` 协议与精确锚点**：按原文行号从上到下规范排序，自动追踪 `H1–H6` 章节面包屑（`§...`）、精确 `L<start>-L<end>` 行号、表格语义坐标 `表格(行: \`...\`, 列: \`...\`)`（兼容 `T6` 排序后行定位）及 Mermaid 节点 `Mermaid(节点: \`...\`)`。采用代码块感知的无损解析器，评论含 `---`、代码块、列表或 `>` 引用均可 100% 无损往返。
+- **`A2` 零污染旁注存储与镜像库自动保护**：默认优先写入同目录 `<note>.annotations.md`；当检测到 `notesync` 镜像库（根目录同时含 `00_最近更新.md` 与 `00_目录总览.md`）、用户选定插件目录模式或遇 `EACCES`/`EROFS` 只读目录时，自动回退至 `<configDir>/plugins/readable-md/annotations/`（兼容 `.obsidian` 与 `.obsidian-mobile`）；自动跳过 `*.annotations.md` 防止套娃批注；清空全部批注时物理删除旁注文件，绝不修改任何 `<note>.md` 原文。
+- **`A3` 显式「审阅批注模式」与可折叠右侧抽屉**：
+  - 默认处于纯净阅读态（`reviewAnnotationMode = false`），划词与 `Ctrl+C` 复制 **0 弹窗干扰**，右上角仅保留克制的 `✎ 批注` 微胶囊（含清单切换入口）。
+  - 开启审阅模式后，阅读视图划选正文或表格单元格即弹出 6 意图气泡（`修改` / `补充` / `删除` / `细化` / `重构` / `提问`）；点击 Mermaid 节点弹出带 `⤢ 放大` 副按钮的节点批注气泡。表格单元格仅用 CSS class/伪元素标记，**0 文本污染**。
+  - 可折叠右侧抽屉在 `>= 900px` 宽窗格以 `320px` flex 列展开并联动 `BreakoutLayoutManager` 重新居中宽表（`0px` 页面溢出），`< 900px` 自动切换为浮层抽屉；内置存储路径徽章、审阅开关、`[ 复制 AI 指令 ]`（一键生成含 `@<note>.annotations.md` 的 AI 修订包）、两步 `[ 清空 ]`、7 意图筛选芯片、点击卡片定位脉冲、行内编辑与删除。
+- **`A4` Live Preview 零气泡快捷批注框**：实时预览下绝不弹出划词气泡、绝不侵入 `.cm-table-widget` DOM；通过编辑器右键菜单（`editor-menu`）或全局命令唤起 `QuickAnnotationModal`，自动预填选区、`L<start>-L<end>`、章节面包屑与 Markdown 表格坐标。
+
 ---
 
 ## 多端 Syncthing 安全双层配置与 4K 调优
 
-插件将 **3 项本机屏幕专属档案** 与 **19 项跨设备全库共享设置** 彻底分离，并分别提供底部独立重置按钮（`重置本机屏幕档案` 与 `恢复全库默认设置`）：
+插件将 **3 项本机屏幕专属档案** 与 **22 项跨设备全库共享设置** 彻底分离，并分别提供底部独立重置按钮（`重置本机屏幕档案` 与 `恢复全库默认设置`）：
 
 | 存储层 | 持久化位置 | 是否随 Syncthing 同步 | 包含配置项 |
 | :--- | :--- | :---: | :--- |
 | **本机屏幕专属档案** | `app.loadLocalStorage`/`saveLocalStorage`（`v1.16.x` 原生，旧版自动回退 Vault 作用域 `window.localStorage`） | **否（仅本机）** | `einkHighContrastMode`（墨水屏模式）、`deviceBreakoutOverride`（破栏覆盖）、`deviceMaxBreakoutWidthPx`（留空继承全库、`0` 无上限、`960–3200 px`） |
-| **跨设备全库共享设置** | `.obsidian/plugins/readable-md/data.json` | **是（全库共享）** | `T1`–`T7` 与 `M1`–`M6` 共 19 项排版与增强开关、上限（`960–3200 px` + 配套 `无上限` 按钮）、边距、阈值等 |
+| **跨设备全库共享设置** | `.obsidian/plugins/readable-md/data.json` | **是（全库共享）** | `T1`–`T7`、`M1`–`M6` 与 `A1`–`A4`（`enableAnnotationSuite`、`annotationStorageMode`、`showAnnotationIndicator`）共 22 项开关、上限（`960–3200 px` + 配套 `无上限` 按钮）、边距、阈值等 |
 
 ### 4K 显示器推荐用法
 1. 跨设备全库 `maxBreakoutWidthPx` 维持默认 **`1440 px`**（避免平板与笔记本眼动距离过长）。
@@ -49,6 +58,11 @@
 ### 命令面板快捷键命令
 - **`切换本机墨水屏高对比模式`**（`toggle-eink-high-contrast`）：仅写入本机存储，`data.json` 字节不变。
 - **`刷新当前视图表格与宽图排版`**（`refresh-readable-md-layout`）：立即重算当前已打开 Markdown 视图的表格与宽图布局。
+- **`切换审阅批注模式`**（`toggle-review-annotation-mode`）：显式开启/关闭阅读态划词批注气泡（仅内存状态，不写入 `data.json`）。
+- **`打开/收起批注面板`**（`toggle-annotation-drawer`）：切换当前阅读视图右侧批注抽屉并重算宽表居中。
+- **`为当前选区添加 AI 审阅批注`**（`add-ai-review-annotation`）：弹出快捷批注框（适配 Live Preview 与阅读视图）。
+- **`复制当前文档 AI 修订指令包`**（`copy-ai-revision-prompt`）：复制规范排序的 AI 修订清单（同目录模式附带 `@<note>.annotations.md` 引用）。
+- **`清空当前文档全部批注`**（`clear-document-annotations`）：清空并物理删除当前文档对应的 `.annotations.md` 文件。
 
 ---
 
@@ -97,7 +111,7 @@ npm install            # 安装开发依赖（零 runtime dependencies）
 npm run typecheck      # TypeScript 严格模式类型检查（ES2018）
 npm run build          # esbuild 生产构建 + Chromium-85 CSS 压缩 + 双指标包体审计
 npm test               # 自动触发构建并运行全部 Vitest 单元与兼容性棘轮测试
-npm run test:visual    # 运行 Playwright 多视口（9 档视口）与 QC-01–QC-14 视觉门禁
+npm run test:visual    # 运行 Playwright 多视口（9 档视口）与 QC-01–QC-16 视觉门禁
 npm run verify:all     # 一键执行 typecheck + build + test + test:visual
 ```
 
@@ -110,6 +124,6 @@ npm run verify:all     # 一键执行 typecheck + build + test + test:visual
 | [AGENTS.md](./AGENTS.md) | **工程宪章与 3 层上下文入口**：可执行命令矩阵、Backend/Frontend 模块所有权、五条核心红线与双层存储规范（配合 `.agents/rules/`） |
 | [docs/01_obsidian_readable_md_architecture_and_design.md](./docs/01_obsidian_readable_md_architecture_and_design.md) | **完整架构与设计方案**：CJK `P85` 列宽引擎、宽表对称破栏几何模型、Reading View / Live Preview 无损适配方案、阅读性增强全景特性矩阵与路线图 |
 | [docs/02_upstream_research_and_contracts.md](./docs/02_upstream_research_and_contracts.md) | **上游契约与运行时真相**：`notesync` 核心算法对照、Obsidian `v1.16.x` 主力基线与 `1.5.0+` / Chromium 85 兼容契约、预检风险矩阵与 `src/types.ts` 接缝 |
-| [docs/DESIGN.md](./docs/DESIGN.md) | **UI/UX 与视觉契约**：Stitch 视觉基线、Light/Dark/E-Ink/Print 令牌矩阵、z-index 层级、4K 模态框防过度拉伸、9 视口与 `QC-01`–`QC-14` 高密区 Playwright 检验标准 |
-| [docs/plans/README.md](./docs/plans/README.md) | **5 阶段实施总控与 100% 需求追溯矩阵**：Phase 0–4 DAG、并行文件锁规则与实时状态台账 |
+| [docs/DESIGN.md](./docs/DESIGN.md) | **UI/UX 与视觉契约**：Stitch 视觉基线、Light/Dark/E-Ink/Print 令牌矩阵、z-index 层级、4K 模态框防过度拉伸、9 视口与 `QC-01`–`QC-16` 高密区 Playwright 检验标准 |
+| [docs/plans/README.md](./docs/plans/README.md) | **6 阶段实施总控与 100% 需求追溯矩阵**：Phase 0–5 DAG、并行文件锁规则与实时状态台账 |
 | [docs/DECISIONS_AND_LESSONS.md](./docs/DECISIONS_AND_LESSONS.md) | **架构决策记录（ADR `D-001+`）与经验避坑台账（`L-001+`）**：全程可追溯的工程决策与门禁拦截记录 |

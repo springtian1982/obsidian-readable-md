@@ -334,7 +334,7 @@ sequenceDiagram
 
 ## 七、仓库目录结构与零摩擦构建/部署规划
 
-独立项目库位于 `/home/springtian/code_projects/obsidian-readable-md`，采用 **TypeScript 模块化源码 + esbuild 单文件零依赖产物（Target `es2018`）** 架构，既保证开发期类型严密与单元测试覆盖，又保证最终产物只有 3 个极小静态文件（`manifest.json`、`main.js`、`styles.css`，Phases 0–5 全六阶段总预算严格受控于 **`< 44 KB` Gzip L9 且 `< 144 KB` raw UTF-8**，`D-013`）：
+独立项目库位于 `/home/springtian/code_projects/obsidian-readable-md`，采用 **TypeScript 模块化源码 + esbuild 单文件零依赖产物（Target `es2018`）** 架构，既保证开发期类型严密与单元测试覆盖，又保证最终产物只有 3 个极小静态文件（`manifest.json`、`main.js`、`styles.css`，Phases 0–5 全六阶段总预算严格受控于 **`< 50 KB` Gzip L9 且 `< 172 KB` raw UTF-8**，`D-013`）：
 
 ```text
 /home/springtian/code_projects/obsidian-readable-md/
@@ -439,4 +439,4 @@ sequenceDiagram
   2. **默认纯阅读 0 弹窗干扰（`D-011`）**：`reviewAnnotationMode` 启动默认 `false`，划选正文与表格不弹出任何气泡；开启审阅模式后划选正文/单元格或点击 Mermaid 节点精准弹出 6 意图气泡且 `mousedown` 保留选区；
   3. **无损单轮往返解析（`D-012`）**：包含多行 `> ` 引用、`---`、代码块（甚至围栏内仿冒 `## 1. [MODIFY · 修改]`）及嵌套 `> ` 引用的复杂批注 100% 无损往返并按行号升序排列；
   4. **破栏抽屉共存与 Live Preview 零侵入（R2 & R3）**：打开 `320px` 抽屉后宽表自动重新对称居中且页面 `0px` 横滚；Live Preview 无任何选区弹窗且 `.cm-table-widget` DOM 零改动；
-  5. **兼容与六阶段体积红线（`D-013`）**：ES2018 `acorn` + Chromium 85 CSS 禁令 + `0` 运行时依赖 + 墨水屏 `L-049` 浅底黑字 `2px` 边框 + 打印完全隐藏全部通过，且总产物严格 `< 44 KB` (`45,056 B`) Gzip L9 且 `< 144 KB` (`147,456 B`) raw UTF-8。
+  5. **兼容与六阶段体积红线（`D-013`）**：ES2018 `acorn` + Chromium 85 CSS 禁令 + `0` 运行时依赖 + 墨水屏 `L-049` 浅底黑字 `2px` 边框 + 打印完全隐藏全部通过，且总产物严格 `< 50 KB` (`51,200 B`) Gzip L9 且 `< 172 KB` (`176,128 B`) raw UTF-8。

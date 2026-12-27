@@ -1,5 +1,8 @@
 import { MarkdownRenderChild, MarkdownView, Notice, Plugin } from "obsidian";
-import type { App } from "obsidian";
+import type { App, Editor, Menu } from "obsidian";
+import { createAnnotationController } from "./annotation/controller";
+import type { AnnotationControllerHandle } from "./annotation/controller";
+import { isAnnotationSidecarPath } from "./annotation/storage";
 import { DEFAULT_DEVICE_PROFILE, DEFAULT_SETTINGS } from "./constants";
 import { DiagramZoomModal } from "./prose/diagram-zoom-modal";
 import { PropertiesCompactManager } from "./prose/properties-compact";
@@ -71,6 +74,7 @@ export default class ReadableMdPlugin extends Plugin {
   readabilityFlags!: ReadabilityFlagsManager;
   wideMediaPipeline!: WideMediaPipeline;
   propertiesCompact!: PropertiesCompactManager;
+  annotationController!: AnnotationControllerHandle;
 
   private cleanupCallbacks: Array<() => void> = [];
 
@@ -114,10 +118,23 @@ export default class ReadableMdPlugin extends Plugin {
       this.breakoutManager,
       () => this.getEffectiveConfig()
     );
+    this.annotationController = createAnnotationController({
+      app: this.app,
+      getSettings: () => this.settings,
+      breakoutManager: this.breakoutManager,
+      onZoomDiagram: (svg, title) => {
+        if (!this.settings.enableWideMermaidBreakout) return;
+        new DiagramZoomModal(this.app, svg, title).open();
+      },
+    });
     this.wideMediaPipeline = new WideMediaPipeline({
       breakoutManager: this.breakoutManager,
       getSettings: () => this.settings,
       getBreakoutEnabled: () => this.getEffectiveConfig().breakoutEnabled,
+      onInterceptSvgClick: (svg, title, ev) =>
+        this.annotationController
+          ? this.annotationController.tryHandleMermaidClick(svg, title, ev)
+          : false,
       onZoomSvg: (svg, title) => {
         // #56 guardrail: honor enableWideMermaidBreakout for click-to-zoom as well
         if (!this.settings.enableWideMermaidBreakout) return;
@@ -127,6 +144,23 @@ export default class ReadableMdPlugin extends Plugin {
 
     if (typeof this.registerMarkdownPostProcessor === "function") {
       this.registerMarkdownPostProcessor((el, ctx) => {
+        // ANN-2: convert 0-based ctx.getSectionInfo(el) line numbers to 1-indexed L<start>-L<end>
+        if (
+          ctx &&
+          typeof ctx.getSectionInfo === "function" &&
+          !(ctx.sourcePath && isAnnotationSidecarPath(ctx.sourcePath)) &&
+          !el.closest(".print")
+        ) {
+          const sec = ctx.getSectionInfo(el);
+          if (sec && typeof sec.lineStart === "number" && sec.lineStart >= 0) {
+            el.setAttribute("data-rmd-line-start", String(sec.lineStart + 1));
+            const endLine =
+              typeof sec.lineEnd === "number" && sec.lineEnd >= sec.lineStart
+                ? sec.lineEnd + 1
+                : sec.lineStart + 1;
+            el.setAttribute("data-rmd-line-end", String(endLine));
+          }
+        }
         this.readingPipeline.processContainer(el, ctx);
         let disposeMedia: (() => void) | null = null;
         let rafId: number | null = null;
@@ -211,13 +245,32 @@ export default class ReadableMdPlugin extends Plugin {
           new Notice("已刷新当前视图表格与宽图排版");
         },
       });
+      const annCmds: Array<[string, string, (c: AnnotationControllerHandle) => void]> = [
+        ["toggle-review-annotation-mode", "切换审阅批注模式", (c) => c.toggleReviewMode()],
+        ["toggle-annotation-drawer", "打开/收起批注面板", (c) => c.toggleDrawer()],
+        ["add-ai-review-annotation", "为当前选区添加 AI 审阅批注", (c) => void c.addAnnotationForActiveView()],
+        ["copy-ai-revision-prompt", "复制当前文档 AI 修订指令包", (c) => void c.copyAiPromptForActiveView()],
+        ["clear-document-annotations", "清空当前文档全部批注", (c) => void c.clearActiveDocumentAnnotations()],
+      ];
+      for (let i = 0; i < annCmds.length; i++) {
+        const [id, name, fn] = annCmds[i];
+        this.addCommand({ id, name, callback: () => { if (this.annotationController) fn(this.annotationController); } });
+      }
     }
 
     const ws = this.app.workspace;
     if (ws && typeof ws.on === "function") {
       this.registerEvent(ws.on("layout-change", () => this.syncLiveViews()));
       this.registerEvent(ws.on("active-leaf-change", () => this.syncLiveViews()));
+      this.registerEvent(ws.on("file-open", () => this.syncLiveViews()));
       this.registerEvent(ws.on("css-change", () => this.breakoutManager.refreshAll()));
+      this.registerEvent(
+        ws.on("editor-menu", (menu: Menu, editor: Editor, info: unknown) => {
+          if (this.annotationController && info instanceof MarkdownView) {
+            this.annotationController.handleEditorMenu(menu, editor, info);
+          }
+        })
+      );
     }
     if (ws && typeof ws.onLayoutReady === "function") {
       ws.onLayoutReady(() => this.syncLiveViews());
@@ -315,6 +368,10 @@ export default class ReadableMdPlugin extends Plugin {
           );
         }
       }
+
+      if (this.annotationController) {
+        this.annotationController.syncView(views[i]);
+      }
     }
   }
 
@@ -331,10 +388,16 @@ export default class ReadableMdPlugin extends Plugin {
     this.readingPipeline.refreshAll();
     this.livePreviewPipeline.refreshAll();
     this.syncLiveViews();
+    if (this.annotationController) {
+      this.annotationController.onSettingsChanged();
+    }
     this.breakoutManager.refreshAll();
   }
 
   onunload(): void {
+    if (this.annotationController) {
+      this.annotationController.destroy();
+    }
     if (this.readabilityFlags) {
       this.readabilityFlags.clear();
     }

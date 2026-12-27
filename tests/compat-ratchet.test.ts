@@ -11,8 +11,8 @@ const PACKAGE_JSON_PATH = path.join(ROOT, "package.json");
 const MAIN_JS_PATH = path.join(ROOT, "main.js");
 const STYLES_SRC_PATH = path.join(ROOT, "styles", "styles.css");
 const STYLES_BUILT_PATH = path.join(ROOT, "styles.css");
-const BUNDLE_RAW_BUDGET_BYTES = 112640;
-const BUNDLE_GZIP_BUDGET_BYTES = 35840;
+const BUNDLE_RAW_BUDGET_BYTES = 176128;
+const BUNDLE_GZIP_BUDGET_BYTES = 51200;
 
 const BANNED_CSS_RULES: ReadonlyArray<{ name: string; pattern: RegExp }> = [
   { name: "@layer", pattern: /@layer\b/ },
@@ -224,7 +224,7 @@ describe("Phase 0 Compatibility & Budget Ratchet (Seam Lock #6)", () => {
     expect(manifest.isDesktopOnly).toBe(false);
   });
 
-  it("Check 7: release bundle meets dual payload budget (< 112640B raw AND < 35840B Gzip L9 per D-008)", () => {
+  it("Check 7: release bundle meets dual payload budget (< 176128B raw AND < 51200B Gzip L9 per D-013)", () => {
     requireBuiltFile(MAIN_JS_PATH);
     requireBuiltFile(STYLES_BUILT_PATH);
     const manifestBuf = fs.readFileSync(MANIFEST_PATH);

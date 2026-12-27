@@ -125,6 +125,11 @@ export interface WideMediaPipelineOptions {
   getSettings: () => ReadableMdSettings;
   getBreakoutEnabled: () => boolean;
   onZoomSvg?: (svg: SVGSVGElement, title: string) => void;
+  onInterceptSvgClick?: (
+    svg: SVGSVGElement,
+    title: string,
+    ev?: Event
+  ) => boolean;
 }
 
 interface MediaRegistration {
@@ -192,7 +197,13 @@ export class WideMediaPipeline {
     const settings = this.options.getSettings();
     const disposers: Array<() => void> = [];
 
-    if (settings.enableWideMermaidBreakout || (mode === "reading" && this.options.onZoomSvg)) {
+    const hasSvgClickHandler = Boolean(
+      this.options.onZoomSvg || this.options.onInterceptSvgClick
+    );
+    if (
+      settings.enableWideMermaidBreakout ||
+      (mode === "reading" && hasSvgClickHandler)
+    ) {
       const mermaidBlocks = collectMatchingElements(root, ".block-language-mermaid");
       for (let i = 0; i < mermaidBlocks.length; i++) {
         const block = mermaidBlocks[i];
@@ -272,9 +283,17 @@ export class WideMediaPipeline {
       boundSvg = null;
     };
 
-    const onClick = (): void => {
-      if (boundSvg && this.options.onZoomSvg) {
-        this.options.onZoomSvg(boundSvg, resolveDiagramTitle(targetEl));
+    const onClick = (ev: Event): void => {
+      if (!boundSvg) return;
+      const title = resolveDiagramTitle(targetEl);
+      if (
+        this.options.onInterceptSvgClick &&
+        this.options.onInterceptSvgClick(boundSvg, title, ev)
+      ) {
+        return;
+      }
+      if (this.options.onZoomSvg) {
+        this.options.onZoomSvg(boundSvg, title);
       }
     };
 
@@ -282,7 +301,7 @@ export class WideMediaPipeline {
       const ke = ev as KeyboardEvent;
       if (ke.key === "Enter" || ke.key === " ") {
         ke.preventDefault();
-        onClick();
+        onClick(ev);
       }
     };
 
@@ -319,7 +338,11 @@ export class WideMediaPipeline {
         });
       }
 
-      if (mode === "reading" && this.options.onZoomSvg && boundSvg !== svg) {
+      if (
+        mode === "reading" &&
+        (this.options.onZoomSvg || this.options.onInterceptSvgClick) &&
+        boundSvg !== svg
+      ) {
         unbindZoom();
         boundSvg = svg;
         svg.classList.add("rmd-mermaid-zoomable");

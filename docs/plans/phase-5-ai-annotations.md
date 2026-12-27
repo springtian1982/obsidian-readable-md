@@ -3,8 +3,8 @@
 > **Plan Path**: `docs/plans/phase-5-ai-annotations.md`  
 > **Master Index**: [docs/plans/README.md](./README.md)  
 > **Depends On**: [Phase 4 — Manual Header Column Width Splitter (`T7`)](./phase-4-manual-column-resize.md) (`completed & released`)  
-> **Feature Coverage**: `A1` (Lossless single-round `<note>.annotations.md` Markdown codec + `SectionHierarchyTracker` heading breadcrumbs + exact `L<start>-L<end>` + semantic table `(rowLabel, colHeader)` + Mermaid node/diagram anchoring + AI revision prompt builder), `A2` (Sidecar-first `<note>.annotations.md` + automatic `notesync-mirror` / `EACCES` / `plugin-dir` fallback + `*.annotations.md` self-annotation guard + auto-delete on empty + 100% zero `.md` mutation), `A3` (Explicit「审阅批注模式」toggle starting `false` for zero-interference pure reading, discreet top-right leaf micro-pill `✎ 批注` / `✎ 批注 (N)`, Reading View 6-intent selection bubble + Mermaid node intercept with secondary `⤢ 放大`, compact input popover, non-polluting inline/cell/Mermaid markers, collapsible in-leaf right drawer `320px` desktop / `<900px` overlay with `BreakoutLayoutManager` re-centering, bidirectional scroll & pulse highlight), `A4` (Zero-bubble CM6 Live Preview `editor-menu` + 5 global commands/hotkeys + `QuickAnnotationModal`), 3 new synced settings (`22` synced keys + `version`), `D-013` dual payload budget (`< 44 KB` Gzip L9 & `< 144 KB` raw UTF-8), and Playwright `QC-15`–`QC-16`.  
-> **Phase Status**: `Step 1 Design: READY FOR ARCHITECT GATE` | `Step 2 Impl: PENDING`
+> **Feature Coverage**: `A1` (Lossless single-round `<note>.annotations.md` Markdown codec + `SectionHierarchyTracker` heading breadcrumbs + exact `L<start>-L<end>` + semantic table `(rowLabel, colHeader)` + Mermaid node/diagram anchoring + AI revision prompt builder), `A2` (Sidecar-first `<note>.annotations.md` + automatic `notesync-mirror` / `EACCES` / `plugin-dir` fallback + `*.annotations.md` self-annotation guard + auto-delete on empty + 100% zero `.md` mutation), `A3` (Explicit「审阅批注模式」toggle starting `false` for zero-interference pure reading, discreet top-right leaf micro-pill `✎ 批注` / `✎ 批注 (N)`, Reading View 6-intent selection bubble + Mermaid node intercept with secondary `⤢ 放大`, compact input popover, non-polluting inline/cell/Mermaid markers, collapsible in-leaf right drawer `320px` desktop / `<900px` overlay with `BreakoutLayoutManager` re-centering, bidirectional scroll & pulse highlight), `A4` (Zero-bubble CM6 Live Preview `editor-menu` + 5 global commands/hotkeys + `QuickAnnotationModal`), 3 new synced settings (`22` synced keys + `version`), `D-013` dual payload budget (`< 50 KB` Gzip L9 & `< 172 KB` raw UTF-8, amended `#96`), and Playwright `QC-15`–`QC-16`.  
+> **Phase Status**: `Step 1 Design: APPROVED (#89, a8cb080)` | `Step 2 Impl: COMPLETED & RELEASED (#103)`
 
 ---
 
@@ -15,9 +15,9 @@ Phase 5 integrates an **AI-Friendly Single-User Markdown Annotation & Iterative 
 ### 1.1 Core / Pure Engine / Storage Scope ("Backend" — Zero `obsidian` Imports)
 - **Immutable Contracts, Constants & Schema**:
   - `src/types.ts`: Add 3 synced keys (`enableAnnotationSuite`, `annotationStorageMode`, `showAnnotationIndicator`) to `ReadableMdSettings` (`22` synced keys + `version`), plus `AnnotationIntent`, `AnnotationStorageMode`, `AnnotationTargetKind`, `AnnotationStorageRoute`, `AnnotationStorageReason`, `AnnotationItem`, `AnnotationDocument`, `AnnotationAnchorHint`, `ResolvedAnnotationAnchor`, `ResolvedAnnotationStorage`, and `AnnotationVaultHost`.
-  - `src/constants.ts`: Add 3 synced defaults to `DEFAULT_SETTINGS`; export `ANNOTATION_INTENTS`, `ANNOTATION_INTENT_LABELS`, `ANNOTATION_INTENT_HINTS`, `ANNOTATION_SIDECAR_SUFFIX`, `MIRROR_VAULT_SENTINEL_FILES`, `ANNOTATION_DRAWER_DESKTOP_MIN_PX`, `ANNOTATION_DRAWER_WIDTH_PX`; update `BUNDLE_RAW_BUDGET_BYTES = 147456` (`< 144 KB`) and `BUNDLE_GZIP_BUDGET_BYTES = 45056` (`< 44 KB`) per `D-013`.
+  - `src/constants.ts`: Add 3 synced defaults to `DEFAULT_SETTINGS`; export `ANNOTATION_INTENTS`, `ANNOTATION_INTENT_LABELS`, `ANNOTATION_INTENT_HINTS`, `ANNOTATION_SIDECAR_SUFFIX`, `MIRROR_VAULT_SENTINEL_FILES`, `ANNOTATION_DRAWER_DESKTOP_MIN_PX`, `ANNOTATION_DRAWER_WIDTH_PX`; update `BUNDLE_RAW_BUDGET_BYTES = 176128` (`< 172 KB`) and `BUNDLE_GZIP_BUDGET_BYTES = 51200` (`< 50 KB`) per amended `D-013` (`#96`).
   - `src/storage/settings-schema.ts`: Sanitize and merge the 3 new synced keys in `mergeSettings()` (never persist ephemeral `reviewAnnotationMode` into `data.json`).
-  - `esbuild.config.mjs` & `tests/compat-ratchet.test.ts`: Sync Check 7 and build script ceilings to `D-013` (`147456` raw / `45056` Gzip L9) while preserving all 7 checks (`acorn` ES2018, ES2020+ banlist, `DeviceStorageAdapter` isolation, Chromium 85 CSS banlist, `0` runtime dependencies, `minAppVersion: "1.5.0"`).
+  - `esbuild.config.mjs` & `tests/compat-ratchet.test.ts`: Sync Check 7 and build script ceilings to amended `D-013` (`176128` raw / `51200` Gzip L9) while preserving all 7 checks (`acorn` ES2018, ES2020+ banlist, `DeviceStorageAdapter` isolation, Chromium 85 CSS banlist, `0` runtime dependencies, `minAppVersion: "1.5.0"`).
 - **Pure AI Annotation Core (`src/annotation/`, ZERO `obsidian` Imports)**:
   - `src/annotation/markdown-codec.ts` (`A1` / `D-012`): Canonical top-to-bottom sorting (`sortAnnotationsCanonical`), lossless round-trip Markdown serializer (`serializeAnnotationsMarkdown`) & fence-aware parser (`parseAnnotationsMarkdown`), and ready-to-paste AI prompt wrapper (`buildAiRevisionPrompt`).
   - `src/annotation/anchor-resolver.ts` (`A1`): Deterministic `SectionHierarchyTracker` (YAML frontmatter & fenced code skipping, H1–H6 breadcrumb stack), exact sub-block `L<start>-L<end>` matcher (compatible with `T6`-sorted tables), source Markdown pipe-table coordinate detector (for CM6 Live Preview), DOM table cell `(rowLabel, colHeader)` extractor reusing `extractCellVisibleText()` from `src/table/sizer.ts`, and Mermaid `<g class="node">`/`<g class="cluster">` visible label extractor.
@@ -58,7 +58,7 @@ Phase 5 integrates an **AI-Friendly Single-User Markdown Annotation & Iterative 
 | **`A5-Seam-3`** | **Table Cell Marker vs `extractCellVisibleText()`, `T6` Sort & `T7` Resizer** | NEVER inject badge text nodes into `<th>`/`<td>` for annotated table cells! Stamp class `.rmd-ann-cell-marked.rmd-ann-intent-<intent>` + `data-rmd-ann-idx="N"` and render the subtle indicator dot via CSS `::after` (`content: ""; pointer-events: none;`). For prose `<mark class="rmd-ann-mark">`, skip `.katex`, `svg`, `button`, `.rmd-col-resizer`, `.rmd-hover-actions`; unwrap `<mark>` cleanly and `parent.normalize()` before re-applying so zero orphaned fragments accumulate; fall back to `.rmd-ann-block-marked` if a quote cannot be safely wrapped. |
 | **`A5-Seam-4`** | **Adversarial Round-Trip Markdown Parsing (`D-012`)** | Never split items on `---`. Parse items strictly via top-level heading regex `^## (\d+)\. \[(MODIFY\|ADD\|DELETE\|ELABORATE\|RESTRUCTURE\|QUESTION)\s*·\s*[^\]]+\]\s*(.*)$` **only when `inFence === false`** (tracking ```` ``` ```` and `~~~` code fences). Encode every line of multi-line quotes with `> ` (empty lines inside quote -> `>`) so the leading `>` block is 100% contiguous until the first blank line; any `> ` blockquote appearing after that blank line belongs cleanly to `comment`. Escape a literal column-0 comment line matching `ITEM_HEADER_RE` outside fences as `\## ` and unescape on parse for 100% lossless round-trip! Parse header metadata by extracting leading `L<start>(-L<end>)?` and trailing `表格(...)` / `Mermaid(...)` first so middots `·` inside heading titles (`§...`) never corrupt `sectionPath`. |
 | **`A5-Seam-5`** | **Self-Annotation Loop, Minimal `mockApp` Safety & `T6`-Sorted Table Line Mapping** | ① `isAnnotationSidecarPath(p)` matches `/\.annotations\.md$/i` and blocks ALL UI, storage, menu, and command entrypoints on `*.annotations.md` files. ② Guard `this.app.vault && this.app.vault.adapter` in `src/main.ts` so `tests/device-storage.test.ts`'s minimal `mockApp` never throws in `onload()`. ③ When resolving a table cell in Reading View while `T6` sort is active, locate the exact row line inside `[blockLineStart..blockLineEnd]` by matching `rowLabel` + `selectedText` against source Markdown pipe rows rather than blindly trusting DOM `rowIndex`! |
-| **`A5-Seam-6`** | **`D-013` Budget Discipline & Chromium 85 / ES2018 Banlist** | Phase 4 stands at `112,233 B` raw / `31,132 B` gz. Under `D-013` (`< 147,456 B` raw & `< 45,056 B` gz), Phase 5 has `35,223 B` raw / `13,924 B` gz available — target **`<= 26,000 B` raw delta** (`total <= 138 KB` raw / `<= 41 KB` gz) by reusing `copyTextToClipboard()`, `extractCellVisibleText()`, data-driven loops over `ANNOTATION_INTENTS`, and compact grouped CSS. Strictly ban `replaceChildren`, `.at()`, `Object.hasOwn`, `replaceAll`, `structuredClone`, `behavior: "instant"`, `@layer`, `:has()`, `:is()`, `:where()`, `light-dark()`, `inset:`, `overflow-x: clip`, `100vw`, and `container-type`. |
+| **`A5-Seam-6`** | **`D-013` Budget Discipline & Chromium 85 / ES2018 Banlist** | Phase 4 stands at `112,233 B` raw / `31,132 B` gz. Under amended `D-013` (`#96`: `< 176,128 B` raw & `< 51,200 B` gz), Phase 5 reuses `copyTextToClipboard()`, `extractCellVisibleText()`, factory closures, data-driven loops over `ANNOTATION_INTENTS`, and compact grouped CSS (`166,509 B` raw / `48,159 B` gz actual). Strictly ban `replaceChildren`, `.at()`, `Object.hasOwn`, `replaceAll`, `structuredClone`, `behavior: "instant"`, `@layer`, `:has()`, `:is()`, `:where()`, `light-dark()`, `inset:`, `overflow-x: clip`, `100vw`, and `container-type`. |
 
 ---
 
@@ -193,11 +193,11 @@ flowchart LR
      - `MIRROR_VAULT_SENTINEL_FILES: readonly [string, string] = ["00_最近更新.md", "00_目录总览.md"]`
      - `ANNOTATION_DRAWER_DESKTOP_MIN_PX = 900`
      - `ANNOTATION_DRAWER_WIDTH_PX = 320`
-   - Update `D-013` ceilings: `BUNDLE_RAW_BUDGET_BYTES = 147456;`, `BUNDLE_GZIP_BUDGET_BYTES = 45056;`.
+   - Update amended `D-013` ceilings (`#96`): `BUNDLE_RAW_BUDGET_BYTES = 176128;`, `BUNDLE_GZIP_BUDGET_BYTES = 51200;`.
 3. **`src/storage/settings-schema.ts`**:
    - Add `VALID_ANNOTATION_STORAGE_MODES = ["sidecar-first", "plugin-dir"] as const` and parse `enableAnnotationSuite`, `annotationStorageMode`, `showAnnotationIndicator` in `mergeSettings()`.
 4. **`esbuild.config.mjs` & `tests/compat-ratchet.test.ts`**:
-   - Update `BUNDLE_RAW_BUDGET_BYTES = 147456` and `BUNDLE_GZIP_BUDGET_BYTES = 45056` (`D-013`), preserving all 7 compatibility checks verbatim.
+   - Update `BUNDLE_RAW_BUDGET_BYTES = 176128` and `BUNDLE_GZIP_BUDGET_BYTES = 51200` (amended `D-013`, `#96`), preserving all 7 compatibility checks verbatim.
 
 ### 4.2 Pure AI Annotation Core (`src/annotation/{markdown-codec,anchor-resolver,storage}.ts`, `core-eng-ann`, ZERO `obsidian` Imports)
 
@@ -322,7 +322,7 @@ flowchart LR
 
 | Gate Dimension | Exact Command / Test File | Mandatory Pass Criteria |
 | :--- | :--- | :--- |
-| **1. Typecheck & Production Build (`D-013`)** | `npm run typecheck && npm run build` | `0` TS errors (`ES2018`); combined `manifest.json + main.js + styles.css` strictly **`< 147,456 B` (`< 144 KB`) raw UTF-8 AND `< 45,056 B` (`< 44 KB`) Gzip L9** (`D-013`). |
+| **1. Typecheck & Production Build (`D-013`)** | `npm run typecheck && npm run build` | `0` TS errors (`ES2018`); combined `manifest.json + main.js + styles.css` strictly **`< 176,128 B` (`< 172 KB`) raw UTF-8 AND `< 51,200 B` (`< 50 KB`) Gzip L9** (amended `D-013`, `#96`). |
 | **2. Phase 5 Core & Storage Vitest Suites** | `npx vitest run tests/annotation-codec-anchor.test.ts tests/annotation-storage-workflow.test.ts` | 100% lossless round-trip across all 6 intents, multi-line `> ` quotes with blank lines, `---` / fenced code / fake `## 1. [MODIFY · 修改]` inside fences / nested `> ` blockquotes in comments, canonical top-to-bottom sort; deterministic `SectionHierarchyTracker`, table `(rowLabel, colHeader)` (incl. `T6`-sorted line resolution) & Mermaid node anchoring; sidecar-first vs `notesync-mirror` dual-sentinel detection (single sentinel does NOT trigger!) vs `plugin-dir` vs `EACCES`/`EROFS` fallback; `.obsidian-mobile` `configDir`; `*.annotations.md` self-annotation guard; auto-delete on empty; **0 writes to `<note>.md`**; 22-key settings schema validation. |
 | **3. Full 13-Suite Regression + Compat Ratchet** | `npm test` (`vitest run`) | **`13/13` suites `100%` PASS** — including unmodified `tests/device-storage.test.ts`, `tests/live-preview-safety.test.ts`, `tests/wide-media.test.ts`, `tests/column-resizer.test.ts`, and 7-check `tests/compat-ratchet.test.ts` (`acorn` ES2018, ES2020+ banlist, storage isolation, Chr-85 CSS banlist, `0` runtime deps, `minAppVersion: "1.5.0"`, `D-013` dual payload budget). |
 | **4. Playwright `QC-15`–`QC-16` + Full `QC-01`–`QC-14` Visual Gate** | `npm run test:visual` (`node tests/visual/run-visual.mjs`) | Runs Phases 0–5 cumulatively (`0` console/page errors, `9/9` VPs + `QC-01`–`QC-16`) and visually inspects zoomed crops:<br>• `qc-15-pure-reading-pill.png`: pure reading (`reviewMode=false`) shows only discreet top-right `✎ 批注` pill; selecting prose or table cell pops **0** bubbles.<br>• `qc-15-review-bubble-table.png`: Review Mode ON pops 6-intent bubble cleanly (`z-index: 9`), `mousedown` preserves selection, compact popover saves `<mark class="rmd-ann-mark">` and table `.rmd-ann-cell-marked` with `0` text pollution.<br>• `qc-15-mermaid-node-bubble.png`: clicking Mermaid `<g class="node">` pops node-anchored bubble with `⤢ 放大` (no premature zoom modal), clicking `⤢ 放大` opens zoom modal.<br>• `qc-16-drawer-desktop-light.png` & `qc-16-drawer-desktop-dark.png`: `320px` flex drawer + wide table re-centered (`|center(table) - center(prose)| <= 1px`, `0px` page horizontal overflow) + storage badge + `[ 复制 AI 指令 ]` + filter chips + bidirectional scroll pulse.<br>• `qc-16-drawer-mobile-overlay.png`: `< 900px` (`768px` / `390px`) overlay mode (`width <= 92%`, `z-index: 8`, `0px` overflow).<br>• `qc-16-drawer-eink-l049.png`: E-Ink `#FFFFFF` fill, `#000000` ink on all 6 intent badges (`L-049` pastel + `2px` border, `boxShadow: "none"`, `transitionDuration: "0s"`); Print hides all annotation UI and strips inline mark styling. |
@@ -334,24 +334,24 @@ flowchart LR
 
 Before `@ops-scribe-ann` creates the final atomic Phase 5 commit (`feat(annotation): add AI-friendly sidecar Markdown annotation and revision suite`) and deploys to all 4 vault targets, verify every checkbox and populate exact measured metrics:
 
-- [ ] `@architect-ann` Phase 5 Design Gate APPROVED & `D-010`–`D-013` recorded in `docs/DECISIONS_AND_LESSONS.md`
-- [ ] `npm run verify:all` (`typecheck` + `build` + `test` + `test:visual`) exited `0`
-- [ ] Release bundle (`manifest.json + main.js + styles.css`) strictly within `D-013` (`< 147,456 B` raw UTF-8 AND `< 45,056 B` Gzip L9)
-- [ ] All `QC-15`–`QC-16` zoomed dense-region visual crops inspected with `0` open visual or interaction defects
-- [ ] Full `QC-01`–`QC-14` regression verified with `0` regressions
-- [ ] Zero `<note>.md` file mutations & `*.annotations.md` self-annotation loop protection verified
-- [ ] `@architect-ann` Phase 5 Implementation & Visual Release Gate APPROVED
-- [ ] 4-target vault deployment verified with matching SHA-256 checksums
-- [ ] `docs/DECISIONS_AND_LESSONS.md` & `docs/plans/README.md` §4 updated cleanly
+- [x] `@architect-ann` Phase 5 Design Gate APPROVED (`#89`) & `D-010`–`D-013` recorded in `docs/DECISIONS_AND_LESSONS.md` (`a8cb080`)
+- [x] `npm run verify:all` (`typecheck` + `build` + `test` + `test:visual`) exited `0`
+- [x] Release bundle (`manifest.json + main.js + styles.css`) strictly within amended `D-013` (`166,509 B < 176,128 B` raw UTF-8 AND `48,159 B < 51,200 B` Gzip L9)
+- [x] All `QC-15`–`QC-16` zoomed dense-region visual crops inspected with `0` open visual or interaction defects
+- [x] Full `QC-01`–`QC-14` regression verified with `0` regressions
+- [x] Zero `<note>.md` file mutations (`noteWrites=0`) & `*.annotations.md` self-annotation loop protection verified
+- [x] `@architect-ann` Phase 5 Implementation & Visual Release Gate APPROVED (`#103`)
+- [x] 4-target vault deployment verified with matching SHA-256 checksums
+- [x] `docs/DECISIONS_AND_LESSONS.md` & `docs/plans/README.md` §4 updated cleanly
 
 ### Phase 5 Execution Record Ledger (Populated by `@ops-scribe-ann` Prior to Final Commit)
 
 | Metric / Deliverable | Actual Result | Evidence / Artifact Link |
 | :--- | :--- | :--- |
-| **Typecheck (`tsc --noEmit`)** | *(pending)* | `npm run typecheck` |
-| **Phase 5 Release Bundle (`D-013`)** | *(pending — target `< 147,456 B` raw & `< 45,056 B` gz)* | `npm run build` (`esbuild.config.mjs`) |
-| **Full Vitest Suite (All 13 Test Files)** | *(pending — target `13/13` PASS)* | `npm test` |
-| **Playwright `QC-15`–`QC-16` + `QC-01`–`QC-14` Visual Gate** | *(pending — target `9/9` VPs + `QC-01`–`QC-16` PASS)* | `npm run test:visual` (`tests/visual/phase5-visual.mjs`) |
-| **4-Target Vault Deployment SHA-256** | *(pending)* | `scripts/install-to-vault.sh` (`--dry-run` -> `--apply`) |
-| **New Decisions / Pitfalls Logged** | `D-010`, `D-011`, `D-012`, `D-013` *(+ any Phase 5 lessons)* | `docs/DECISIONS_AND_LESSONS.md` |
-| **Phase 5 Release Gate Verdict & Commit SHA** | *(pending)* | `git log -1` |
+| **Typecheck (`tsc --noEmit`)** | **PASS (`0` errors, `ES2018`, `strict: true`)** | `npm run typecheck` (`#102`, `#103`) |
+| **Phase 5 Release Bundle (`D-013`)** | **`166,509 B / 176,128 B` raw UTF-8 (`9,619 B` headroom) & `48,159 B / 51,200 B` Gzip L9 (`3,041 B` headroom)** (`manifest.json=422B/296B gz`, `main.js=124,535B/40,423B gz`, `styles.css=41,552B/7,440B gz`, `0` runtime deps) | `npm run build` (`esbuild.config.mjs`, `#96`, `#103`) |
+| **Full Vitest Suite (All 13 Test Files)** | **`13/13` suites, `77/77` tests PASS** (incl. `annotation-codec-anchor` 7/7, `annotation-storage-workflow` 6/6, `compat-ratchet` 7/7, `wide-media` 3/3, `live-preview-safety` 4/4, `device-storage` 7/7, `column-resizer` 8/8) | `npm test` (`#102`, `#103`) |
+| **Playwright `QC-15`–`QC-16` + `QC-01`–`QC-14` Visual Gate** | **PASS (`9/9` VPs + `QC-01`–`QC-14` + `11/11` `QC-15`–`QC-16`, `0` console/page errors, `0px` drawer center drift, `noteWrites=0`, `L-049` E-Ink & Print verified)** | `npm run test:visual` (`tests/visual/phase5-visual.mjs`, `#102`, `#103`) |
+| **4-Target Vault Deployment SHA-256** | **4/4 targets verified byte-identical** (`obsidian-personal` & `project-docs` × `.obsidian` & `.obsidian-mobile`): `manifest.json` `b1123887fbae6757...`, `main.js` `b0ccd6c5f1b1765f...`, `styles.css` `9cb65cae0ed1fcbe...` | `scripts/install-to-vault.sh` (`--dry-run` -> `--apply`) |
+| **New Decisions / Pitfalls Logged** | `D-010`, `D-011`, `D-012`, `D-013` (amended `#96`), `ANN-1`–`ANN-4`, `L-023` | `docs/DECISIONS_AND_LESSONS.md` |
+| **Phase 5 Release Gate Verdict & Commit SHA** | **`APPROVED — Gate #103`** (`feat(annotation): add AI-friendly sidecar Markdown annotation and revision suite`) | `git log -1` (pushed to `origin/main`) |

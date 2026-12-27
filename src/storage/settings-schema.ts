@@ -11,6 +11,7 @@ import {
   TALL_MATRIX_MIN_ROWS,
 } from "../constants";
 import type {
+  AnnotationStorageMode,
   DeviceBreakoutOverride,
   DeviceProfile,
   EffectiveConfig,
@@ -25,6 +26,10 @@ const VALID_DEVICE_BREAKOUT_OVERRIDES: readonly DeviceBreakoutOverride[] = [
   "inherit",
   "force-off",
   "force-on",
+];
+const VALID_ANNOTATION_STORAGE_MODES: readonly AnnotationStorageMode[] = [
+  "sidecar-first",
+  "plugin-dir",
 ];
 
 function isRecord(val: unknown): val is Record<string, unknown> {
@@ -252,6 +257,22 @@ export function mergeSettings(raw: unknown): ReadableMdSettings {
       raw,
       "enableThinScrollbars",
       DEFAULT_SETTINGS.enableThinScrollbars
+    ),
+    enableAnnotationSuite: pickBoolean(
+      raw,
+      "enableAnnotationSuite",
+      DEFAULT_SETTINGS.enableAnnotationSuite
+    ),
+    annotationStorageMode: pickEnum(
+      raw,
+      "annotationStorageMode",
+      VALID_ANNOTATION_STORAGE_MODES,
+      DEFAULT_SETTINGS.annotationStorageMode
+    ),
+    showAnnotationIndicator: pickBoolean(
+      raw,
+      "showAnnotationIndicator",
+      DEFAULT_SETTINGS.showAnnotationIndicator
     ),
   };
 }

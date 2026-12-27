@@ -32,6 +32,8 @@ export class Plugin {
 
 export class MarkdownView {
   leaf: unknown;
+  file: { path: string; basename: string } | null = null;
+  editor: unknown = null;
 
   constructor(leaf: unknown) {
     this.leaf = leaf;
@@ -43,6 +45,42 @@ export class MarkdownView {
 
   getMode(): "source" | "preview" {
     return "preview";
+  }
+}
+
+export class MenuItem {
+  title = "";
+  icon = "";
+  handler: (() => unknown) | null = null;
+
+  setTitle(title: string): this {
+    this.title = title;
+    return this;
+  }
+
+  setIcon(icon: string): this {
+    this.icon = icon;
+    return this;
+  }
+
+  onClick(cb: () => unknown): this {
+    this.handler = cb;
+    return this;
+  }
+}
+
+export class Menu {
+  items: MenuItem[] = [];
+
+  addItem(cb: (item: MenuItem) => unknown): this {
+    const item = new MenuItem();
+    cb(item);
+    this.items.push(item);
+    return this;
+  }
+
+  addSeparator(): this {
+    return this;
   }
 }
 
