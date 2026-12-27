@@ -37,19 +37,21 @@ flowchart LR
     subgraph Vault["Obsidian Vault (.md 零修改)"]
         MD["Markdown 原文"]
         FM["Frontmatter cssclasses (可选单篇覆写)"]
+        SIDECAR["{note}.annotations.md 伴生批注 (或镜像插件目录回退)"]
     end
 
     subgraph Pipelines["双视图无损接入管线"]
         RV["Reading View 管线 (MarkdownPostProcessor)"]
-        LP["Live Preview 管线 (CM6 .cm-table-widget 观察器)"]
+        LP["Live Preview 管线 (CM6 .cm-table-widget 观察器 + editor-menu)"]
         PR["PDF / 打印导出回退 (@media print 版心锁)"]
     end
 
-    subgraph Engines["核心排版与阅读性引擎"]
+    subgraph Engines["核心排版、阅读性与 AI 批注引擎"]
         SIZER["1. SmartTableSizer (CJK 1.85x + P85 四档列宽 + 数值识别)"]
         BREAK["2. BreakoutLayoutEngine (ResizeObserver 对称破栏几何)"]
         FREEZE["3. FreezeViewportController (吸顶表头 + 超宽长表二维冻结 + 溢出阴影)"]
         PROSE["4. ProseReadabilitySuite (宽图破栏 + 中西文微距 + 墨水屏档案)"]
+        ANN["5. AiAnnotationEngine (A1-A4: 显式审阅模式 + 6 意图气泡 + 伴生 AI 清单)"]
     end
 
     subgraph Storage["双层配置存储 (Syncthing 安全)"]
@@ -68,6 +70,10 @@ flowchart LR
     BREAK --> FREEZE
     RV --> PROSE
     LP --> PROSE
+    RV --> ANN
+    LP --> ANN
+    ANN <--> SIDECAR
+    ANN --> BREAK
     FREEZE --> PR
 ```
 
@@ -233,7 +239,37 @@ sequenceDiagram
 | **M5** | **P2** | **多属性笔记（Properties）首屏渐进折叠降噪** | 经过 AI 治理或重度管理的笔记常含 8~12 项 YAML 属性，打开笔记首屏一半被属性列表占满，看不到正文第一段 | 可选开关：当文档属性行数超过阈值（如 `> 4` 项）时，在阅读态默认收拢为紧凑高度或自动折叠 Properties 面板（保留一键展开），把首屏黄金面积还给正文 |
 | **M6** | **P2** | **明暗主题融合的极细圆角滚动条** | 暗色主题下，横向宽表与长代码块底部突然横亘一条刺眼的系统默认浅灰粗滚动条 | 针对表格滚动层与代码块统一应用 `scrollbar-width: thin` 与 Obsidian 语义边框色令牌，亮/暗主题无缝消隐 |
 
-### 5.3 明确不做的反模式边界（Anti-Features — 保持克制）
+### 5.3 AI 友好单人文档审阅批注与迭代修订引擎（`A1` – `A4`）
+
+> 面向「单人 Obsidian 精读审阅 -> 直接 `@` 交给 AI Agent（Claude Code / Antigravity / Cursor）单轮精准修订 -> 清空批注继续下一轮」高频人机协同闭环，从第一性原理重构自 `Project_KBC` 的层级章节追踪、划选动作气泡、表格单元格与 Mermaid 节点锚定理念——彻底剔除多人协同、数据库、附件上传、多轮版本 diff 与 React/AntD 负重，做到 **100% 纯前端零依赖、零 `.md` 原文污染（红线 R1）、非审阅态零弹窗干扰（`D-011`）**。
+
+| 编号 | 优先级 | 特性名称 | 解决的真实痛点 | 核心工程实现要点 |
+| :--- | :---: | :--- | :--- | :--- |
+| **A1** | **P0** | **无损单轮 AI Markdown 协议与确定性语义锚定（`D-012`）** | 复制零散想法给 AI 时缺少行号、章节上下文与表格行列坐标，AI 经常改错位置或消耗大量 Token 做全文搜索 | ① **`<note>.annotations.md` 一体化协议**：文件本身既是持久化存储，又是可直接 `@[<note>.annotations.md]` 投喂 AI 的极简指令清单，零冗余 `.json` 影子文件、零 UUID/时间戳噪音；<br>② **确定性四维锚点**：`L<start>-L<end>` 精确行号 + `SectionHierarchyTracker` 派生章节路径（`§H1 > H2 > H3`，自动跳过 Frontmatter 与代码围栏）+ 表格语义坐标（`表格(行: \`行首标签\`, 列: \`列头\`)`，复用 `extractCellVisibleText()` 且兼容 `T6` 内存排序）+ Mermaid 节点/图表坐标（`Mermaid(节点: \`节点名\`)` / `Mermaid(整体图表)`）；<br>③ **自上而下规范排序 & 无损往返解析**：按 `(lineStart, lineEnd)` 升序重排供 AI 单遍顺序修改；以代码围栏状态机 + 顶层 `^## \d+\. \[(MODIFY\|ADD\|DELETE\|ELABORATE\|RESTRUCTURE\|QUESTION)\s*·\s*` 为严格项边界，并以首个连续 `>` 引用块后的首个空行切分原文引用与用户意见——即使意见正文内含 `---` 分割线、代码块、嵌套 `>` 引用或列表，往返解析亦 **100% 无损**。 |
+| **A2** | **P0** | **同目录伴生优先 + `notesync-mirror` 镜像库自动保护路由（`D-010`）** | 既希望批注紧邻文档方便 AI `@` 引用，又不能在只读镜像库（`notesync-mirror`）中因 rsync 同步被覆盖或在无写权限目录报错，且不能产生自循环或空文件垃圾 | ① **主路径（`sidecar-first`）**：默认读写 `<note-dir>/<note-basename>.annotations.md`，**100% 零修改 `<note>.md` 原文**；<br>② **自动镜像/只读兜底**：当检测到 Vault 根目录**同时存在** `00_最近更新.md` 与 `00_目录总览.md`（`notesync-mirror` 镜像特征），或用户选择 `annotationStorageMode: "plugin-dir"`，或写伴生文件遇到 `EACCES`/`EROFS` 权限错误时，自动无感路由至 `<app.vault.configDir>/plugins/readable-md/annotations/<safe-slug>--<fnv1a8>.annotations.md`（同时兼容 `.obsidian` 与 `.obsidian-mobile`，受 `notesync` `P /.obsidian*/**` 规则保护）；<br>③ **自批注死循环防护**：所有以 `.annotations.md` 结尾的文件强制跳过批注 UI 与命令；<br>④ **清空即删除**：删除最后一条批注或点击「清空」后自动物理删除对应 `.annotations.md` 文件，Vault / Git 零残留空文件。 |
+| **A3** | **P0** | **显式「审阅批注模式」、6 意图 AI 气泡、行内标记与叶内可折叠抽屉（`D-011`）** | 常驻划词弹窗会严重打断日常阅读复制（`Ctrl+C`）；侧边栏打开若不通知破栏引擎会导致宽表撑出整页横滚 | ① **纯阅读默认零干扰**：`reviewAnnotationMode` 默认 `false`（仅会话内存态，不写 `data.json`），划选正文或表格 **0 弹窗**；仅在 Reading View 右上角展示低调微胶囊 `✎ 批注`（存在批注时显示 `✎ 批注 (N)`，可由 `showAnnotationIndicator` 隐藏）；<br>② **审阅模式开启后**：划选段落/标题/列表/引用/Callout/代码块/表格单元格（`th`/`td`）在选区上方浮现 6 意图 AI 气泡（`mousedown` `preventDefault()` 保留选区）：`修改 (MODIFY)`、`补充 (ADD)`、`删除 (DELETE)`、`细化 (ELABORATE)`、`重构 (RESTRUCTURE)`、`提问 (QUESTION)`；点击 Mermaid SVG 或其中 `<g class="node">` 亦弹出对应气泡并内嵌 **`⤢ 放大`** 快捷按钮以直通 `M1` 缩放弹窗；<br>③ **轻量输入浮层 & 无侵入标记**：点击意图展开紧凑输入浮层（`Ctrl/Cmd+Enter` 保存、`Esc` 取消）；已批注正文使用可逆 `<mark class="rmd-ann-mark">`（单元格仅挂 class/伪元素标记，零污染 `extractCellVisibleText()`、`T6`/`T7`）；<br>④ **叶内可折叠右抽屉**：作为 `.markdown-reading-view` 下与 `.markdown-preview-view` 并列的兄弟容器（桌面叶宽 `>= 900px` 占 `320px`，`< 900px` 自动切换为覆盖层 `min(320px, 92%)`），开关抽屉自动触发 `BreakoutLayoutManager` 重新对称居中宽表与宽图（`0px` 页面横滚）；内置存储位置徽章（`同目录 .annotations.md` vs `插件目录·镜像保护`）、`[ 复制 AI 指令 ]`、`[ 清空 ]`、6 意图筛选芯片、双向点击跳转脉冲高亮与内联编辑/删除。 |
+| **A4** | **P1** | **CM6 Live Preview 零侵入批注接入与全局命令集（`D-011` + Redline R3）** | 在编辑态直接划词弹窗会干扰打字与 CM6 表格编辑，但作者在编写草稿时仍希望随手记下待 AI 修订项 | ① **Live Preview 严格零选区气泡 & 零 `.cm-table-widget` DOM 改动**；<br>② 仅通过编辑器右键菜单（`editor-menu` -> `添加 AI 审阅批注`）与 5 个全局命令/快捷键（`切换审阅批注模式`、`打开/收起批注面板`、`为当前选区添加 AI 审阅批注`、`复制当前文档 AI 修订指令包`、`清空当前文档全部批注`）触发轻量 `QuickAnnotationModal`，自动回填 `editor.getSelection()`、`editor.getCursor("from"|"to")` 精确行号、`§` 章节面包屑及管道表语义坐标。 |
+
+#### `<note>.annotations.md` 标准无损协议示例（`D-012`）
+
+```markdown
+# AI 审阅批注清单
+
+> **目标文档**: `docs/architecture.md`
+> **执行指令**: 请按以下清单从上到下逐条修订目标文档（保留未提及内容不变）；`QUESTION` 项请先给出简明回复与建议方案。
+
+## 1. [MODIFY · 修改] L42-L45 · §二、核心引擎 > 2.2 分位数采样 · 表格(行: `Tier 2`, 列: `minPx`)
+> 116px – 220px
+
+请将 Tier 2 最小像素保底从 116px 调整为 120px，并补充 CJK 标点折行说明。
+
+## 2. [ELABORATE · 细化] L88-L96 · §三、破栏引擎 · Mermaid(节点: `BreakoutLayoutEngine`)
+> BreakoutLayoutEngine
+
+请在流程图中补充 `:focus-within` 编辑冻结分支，并注明单帧 `rAF` 刷新时序。
+```
+
+### 5.4 明确不做的反模式边界（Anti-Features — 保持克制）
 
 为防止插件膨胀或破坏 Obsidian 核心体验，以下功能**明确排除**：
 - **不做任何 Markdown 源码自动美化/改写器**（如自动补空格、自动改写管道符对齐）——避免触发无意义的 Git / Syncthing 文件变更与双链偏移；
@@ -247,7 +283,7 @@ sequenceDiagram
 
 针对桌面端、平板端与墨水屏共用同一套 Vault 的实际工作流，配置严格拆分为两层：
 
-### 6.1 跨设备共享配置（`.obsidian/plugins/readable-md/data.json`）
+### 6.1 跨设备共享配置（`.obsidian/plugins/readable-md/data.json`，`22` 项 + `version`）
 
 ```json
 {
@@ -270,9 +306,14 @@ sequenceDiagram
   "enableCjkAutospaceAndWrap": true,
   "enableHeadingRhythm": true,
   "compactPropertiesThreshold": 0,
-  "enableThinScrollbars": true
+  "enableThinScrollbars": true,
+  "enableAnnotationSuite": true,
+  "annotationStorageMode": "sidecar-first",
+  "showAnnotationIndicator": true
 }
 ```
+
+> 注：「审阅批注模式」开关（`reviewAnnotationMode`）属于纯内存会话态，每次启动默认 `false`（纯阅读零弹窗），**绝不写入 `data.json`**，避免多端 Syncthing 无谓同步。
 
 ### 6.2 单设备本地屏幕覆盖（`app.saveLocalStorage("readable-md:device-profile")`）
 
@@ -293,39 +334,71 @@ sequenceDiagram
 
 ## 七、仓库目录结构与零摩擦构建/部署规划
 
-独立项目库位于 `/home/springtian/code_projects/obsidian-readable-md`，采用 **TypeScript 模块化源码 + esbuild 单文件零依赖产物（Target `es2018`）** 架构，既保证开发期类型严密与单元测试覆盖，又保证最终产物只有 3 个极小静态文件（`manifest.json`、`main.js`、`styles.css`，总计 `< 35 KB`）：
+独立项目库位于 `/home/springtian/code_projects/obsidian-readable-md`，采用 **TypeScript 模块化源码 + esbuild 单文件零依赖产物（Target `es2018`）** 架构，既保证开发期类型严密与单元测试覆盖，又保证最终产物只有 3 个极小静态文件（`manifest.json`、`main.js`、`styles.css`，Phases 0–5 全六阶段总预算严格受控于 **`< 44 KB` Gzip L9 且 `< 144 KB` raw UTF-8**，`D-013`）：
 
 ```text
 /home/springtian/code_projects/obsidian-readable-md/
 ├── README.md
 ├── docs/
-│   └── 01_obsidian_readable_md_architecture_and_design.md   # 本设计方案（同时可被 NoteSync 自动发现索引）
-├── manifest.json                                            # Obsidian 插件元数据 (isDesktopOnly: false)
-├── package.json                                             # 仅开发期依赖 (typescript, esbuild, vitest, jsdom)
+│   ├── 01_obsidian_readable_md_architecture_and_design.md   # 本设计方案（同时可被 NoteSync 自动发现索引）
+│   ├── 02_upstream_research_and_contracts.md                # Obsidian DOM 契约与兼容边界研究
+│   ├── DESIGN.md                                            # 视觉令牌、层级与 QC-01..QC-16 视觉门禁规范
+│   ├── DECISIONS_AND_LESSONS.md                             # ADR (D-001..D-013) 与踩坑台账 (L-001+)
+│   └── plans/                                               # Phase 0–5 实施计划与 100% 需求追踪矩阵
+├── manifest.json                                            # Obsidian 插件元数据 (isDesktopOnly: false, minAppVersion: 1.5.0)
+├── package.json                                             # 仅开发期依赖 (typescript, esbuild, vitest, jsdom, acorn, playwright-core)
 ├── tsconfig.json
-├── esbuild.config.mjs                                       # 打包至根目录/dist，语法目标 es2018 (兼容 Chromium 85+)
+├── esbuild.config.mjs                                       # 打包至根目录，JS target es2018 + CSS target chrome85
 ├── src/
-│   ├── main.ts                                              # 插件生命周期、命令注册与双层配置加载
-│   ├── settings.ts                                          # 分组清晰的中文设置面板（区分全库共享 vs 本机屏幕）
+│   ├── types.ts                                             # 不可变类型契约 (零 obsidian 导入)
+│   ├── constants.ts                                         # 22 synced + 3 local 默认值、意图元数据与安全常量
+│   ├── main.ts                                              # 插件生命周期、命令注册、editor-menu 与双层配置加载
+│   ├── settings.ts                                          # 分组清晰的中文设置面板（本机屏幕 vs 全库共享 4 分组）
+│   ├── storage/
+│   │   ├── settings-schema.ts                               # 22 synced + 3 local 防御性合并与限幅
+│   │   └── device-storage.ts                                # DeviceStorageAdapter (v1.16.x 原生 + <1.8.7 localStorage 回退)
 │   ├── table/
-│   │   ├── sizer.ts                                         # CJK 1.85x + P85 四档列宽 + 数值列识别纯函数内核
-│   │   ├── breakout.ts                                      # 单叶 ResizeObserver 与三段式对称破栏几何计算
-│   │   ├── freeze-scroll.ts                                 # 二维冻结视口、吸顶分流与横向渐隐阴影控制
+│   │   ├── sizer.ts                                         # CJK 1.85x + P85 四档列宽 + 数值列识别 + extractCellVisibleText
+│   │   ├── breakout-math.ts                                 # 4K 整数对称破栏公式 + T3 滚动分流真值表
+│   │   ├── breakout.ts                                      # 单叶 ResizeObserver 与 rAF 合批破栏控制器
+│   │   ├── freeze-scroll.ts                                 # 二维冻结视口、吸顶分流、横向渐隐阴影与 T7 首列同步
+│   │   ├── micro-actions.ts                                 # T6 纯内存三态排序、干净 TSV 序列化与剪贴板工具
 │   │   ├── column-resizer.ts                                # T7 表头相邻双列零联动拖拽调宽数学内核与无侵入控制器
-│   │   ├── reading-pipeline.ts                              # MarkdownPostProcessor + 只读排序 / 全屏弹窗 / TSV 复制 / T7 拖拽
+│   │   ├── fullscreen-modal.ts                              # T6 Seam Lock #1 全屏 2D 表格检视弹窗
+│   │   ├── reading-pipeline.ts                              # MarkdownPostProcessor + 2-layer host + T6/T7 挂载
 │   │   └── live-preview-pipeline.ts                         # CM6 .cm-table-widget 无损挂载、:focus-within 冻结锁与外部 T7 覆层
-│   └── prose/
-│       ├── wide-media.ts                                    # Mermaid / SVG 宽图对称破栏与点击放大检视
-│       └── readability-flags.ts                             # body 级 CSS 特性开关与本机墨水屏高对比模式切换
+│   ├── prose/
+│   │   ├── wide-media.ts                                    # M1 Mermaid / SVG 宽图对称破栏与点击放大/审阅分流
+│   │   ├── diagram-zoom-modal.ts                            # M1 Mermaid 拖拽/滚轮缩放检视弹窗
+│   │   ├── readability-flags.ts                             # M2/M3/M4/M6 body 特性开关与确定性墨水屏探测
+│   │   └── properties-compact.ts                            # M5 多属性首屏渐进折叠
+│   └── annotation/
+│       ├── markdown-codec.ts                                # A1 无损单轮 .annotations.md 序列化/解析与 AI 指令包生成 (纯 TS)
+│       ├── anchor-resolver.ts                               # A1 SectionHierarchyTracker + 精确行号 + 表格/Mermaid 语义锚定 (纯 TS)
+│       ├── storage.ts                                       # A2 同目录伴生优先 + notesync-mirror/只读回退 + 自批注防护 + 清空即删
+│       ├── reading-annotator.ts                             # A3 显式审阅模式微胶囊、6 意图选区/Mermaid 气泡、输入浮层与行内标记
+│       ├── annotation-drawer.ts                             # A3 叶内可折叠右抽屉 (320px / <900px 覆盖层)、筛选与双向跳转高亮
+│       ├── quick-annotation-modal.ts                        # A4 Live Preview 右键/命令轻量快速批注弹窗
+│       └── controller.ts                                    # A1-A4 跨叶协调器、Breakout 重测联动与 5 命令/右键菜单入口
 ├── styles/
-│   └── styles.css                                           # 模块化样式（含亮/暗主题适配、墨水屏档案与 @media print 保护）
+│   └── styles.css                                           # 模块化无层样式（含亮/暗主题、T7、A1-A4、墨水屏 L-049 与打印保护）
 ├── scripts/
 │   └── install-to-vault.sh                                  # 显式手动触发的一键复制安装脚本（默认带 --dry-run 预览）
 └── tests/
+    ├── compat-ratchet.test.ts                               # 7 项兼容与 D-013 双指标体积棘轮门禁
+    ├── device-storage.test.ts                               # 双层配置隔离与 DeferredView 守卫单测
     ├── sizer.test.ts                                        # CJK 字宽、P85 抗离群值、数值列、KaTeX 节点去重单测
     ├── breakout.test.ts                                     # 对称破栏、行号槽避让、分屏窄窗与嵌套块隔离几何单测
+    ├── freeze-scroll.test.ts                                # T3 三分支吸顶/二维冻结与 T5 阴影单测
     ├── live-preview-safety.test.ts                          # 零新增 DOM 包裹层与 :focus-within 编辑冻结契约单测
-    └── column-resizer.test.ts                               # T7 相邻双列守恒、非相邻列 0px 联动、防误排序与双击复位单测
+    ├── eink-isolation.test.ts                               # M2/M3/M4/M6 与墨水屏探测隔离单测
+    ├── wide-media.test.ts                                   # M1 SVG 自然宽度测量与宽图破栏单测
+    ├── table-sort-tsv.test.ts                               # T6 三态排序、TSV 转义清理与 .md SHA-256 零改写单测
+    ├── properties-compact.test.ts                           # M5 多属性首屏折叠单测
+    ├── column-resizer.test.ts                               # T7 相邻双列守恒、非相邻列 0px 联动、防误排序与双击复位单测
+    ├── annotation-codec-anchor.test.ts                      # A1 无损往返解析 (含 ---/代码围栏/> 引用) 与章节/表格/Mermaid 锚定单测
+    ├── annotation-storage-workflow.test.ts                  # A2 伴生/镜像回退/EACCES/自批注防护/清空即删 & 零干扰默认态单测
+    └── visual/                                              # Playwright Chromium 9 视口 + QC-01..QC-16 视觉回归门禁
 ```
 
 ---
@@ -358,3 +431,12 @@ sequenceDiagram
   2. 拖拽边界 $i$ 时，仅列 $i$ 与列 $i+1$ 互补变化且总和严格守恒，所有非相邻列 $k \notin \{i, i+1\}$、表格总宽及破栏中轴 `margin-left` 位移均为 **`0.00 px`**；
   3. 窄列收窄后文本安全多行折行、零截断零重叠；拖拽后松手绝不误触 `T6` 排序；双击分隔条或执行刷新命令即恢复自动列宽；
   4. CM6 Live Preview 绝不向 `table.table-editor` 或 `<th>` 注入任何子节点、`:focus-within` 自动隐藏且不遮挡 `.table-col-drag-handle`；全流程纯内存视图态、`.md` 原文零改写，且总产物满足 `D-008` 双预算红线（`< 35 KB` Gzip L9 且 `< 110 KB` raw UTF-8）。
+
+### Phase 5 — AI 友好单人文档审阅批注与迭代修订套件（`A1`–`A4`）
+- **交付范围**：`A1`（无损单轮 `<note>.annotations.md` 协议、6 意图枚举、`SectionHierarchyTracker` 章节路径、表格 `(rowLabel, colHeader)` 与 Mermaid 节点语义锚定、AI 修订指令包生成）+ `A2`（同目录伴生优先 + `notesync-mirror` 镜像库 / `EACCES` 自动插件目录兜底 + `.annotations.md` 自批注防护 + 清空即物理删除）+ `A3`（显式「审阅批注模式」开关、非审阅态零划词弹窗、右上角低调 `✎ 批注` 微胶囊、Reading View 6 意图划词/Mermaid 节点气泡 + `⤢ 放大` 快捷入口、轻量输入浮层、无侵入行内标记、叶内 `320px` / `<900px` 覆盖式可折叠抽屉 + `BreakoutLayoutManager` 联动重测）+ `A4`（CM6 Live Preview 零选区气泡、右键 `editor-menu` + 5 全局命令 `QuickAnnotationModal`）+ 设置分组四（`enableAnnotationSuite`、`annotationStorageMode`、`showAnnotationIndicator`）+ `D-013` 六阶段体积门禁 + Playwright `QC-15`–`QC-16`。
+- **验收标准**：
+  1. **100% 零修改 `<note>.md` 原文（红线 R1）**：批注严格读写 `<note>.annotations.md`（或镜像回退至 `<configDir>/plugins/readable-md/annotations/`）；`*.annotations.md` 不激活任何批注 UI；清空全部批注时物理删除伴生/回退文件；
+  2. **默认纯阅读 0 弹窗干扰（`D-011`）**：`reviewAnnotationMode` 启动默认 `false`，划选正文与表格不弹出任何气泡；开启审阅模式后划选正文/单元格或点击 Mermaid 节点精准弹出 6 意图气泡且 `mousedown` 保留选区；
+  3. **无损单轮往返解析（`D-012`）**：包含多行 `> ` 引用、`---`、代码块（甚至围栏内仿冒 `## 1. [MODIFY · 修改]`）及嵌套 `> ` 引用的复杂批注 100% 无损往返并按行号升序排列；
+  4. **破栏抽屉共存与 Live Preview 零侵入（R2 & R3）**：打开 `320px` 抽屉后宽表自动重新对称居中且页面 `0px` 横滚；Live Preview 无任何选区弹窗且 `.cm-table-widget` DOM 零改动；
+  5. **兼容与六阶段体积红线（`D-013`）**：ES2018 `acorn` + Chromium 85 CSS 禁令 + `0` 运行时依赖 + 墨水屏 `L-049` 浅底黑字 `2px` 边框 + 打印完全隐藏全部通过，且总产物严格 `< 44 KB` (`45,056 B`) Gzip L9 且 `< 144 KB` (`147,456 B`) raw UTF-8。

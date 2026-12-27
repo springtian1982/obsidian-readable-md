@@ -142,6 +142,62 @@ Each architectural, engineering, or governance decision is recorded using the st
 
 ---
 
+### `D-010` — Sidecar-First `<note>.annotations.md` Storage with Automatic `notesync-mirror` & Permission Fallback (Zero `.md` Mutation)
+
+- **ID**: `D-010`
+- **Phase**: Phase 5 (`A2`) — Design Gate Approval (`#88`–`#89`)
+- **Context**: Single-user iterative AI review requires persisting structured annotations alongside vault notes without ever touching `<note>.md` (Redline R1), without breaking read-only / Syncthing-mirrored vaults (e.g., `notesync` mirror vaults), and without causing infinite self-annotation loops on sidecar files themselves.
+- **Root Cause / Rationale**: Storing annotations in a sibling `<note-dir>/<note-basename>.annotations.md` makes them immediately discoverable by AI agents (`@[<note>.annotations.md]`), human-readable in any Markdown editor, and synced via Syncthing. In mirror vaults or read-only mounts (`EACCES`/`EROFS`), falling back automatically to `<configDir>/plugins/readable-md/annotations/<safe-slug>--<fnv1a8>.annotations.md` (`.obsidian` & `.obsidian-mobile` safe) keeps the vault tree clean and prevents write failures.
+- **Resolution / Reuse Rule**:
+  1. **Hard Zero-Mutation Guard**: `AnnotationStorageService` MUST assert `targetPath !== notePath` and never invoke `vault.modify`/`vault.process`/`editor.replaceRange` on `<note>.md`.
+  2. **Sidecar-First & Automatic Fallback**: Default `annotationStorageMode: "sidecar-first"` writes `<note-dir>/<note-basename>.annotations.md`; if BOTH dual sentinels (`00_最近更新.md` AND `00_目录总览.md`) exist at vault root, or user selects `"plugin-dir"`, or write throws `EACCES`/`EROFS`, route cleanly to `<configDir>/plugins/readable-md/annotations/<safe-slug>--<fnv1a8>.annotations.md`.
+  3. **Self-Annotation Guard & Auto-Cleanup**: Block all UI, storage, `editor-menu`, and command entrypoints on `*.annotations.md` (`isAnnotationSidecarPath()`), and physically delete the sidecar file whenever `items.length === 0`.
+- **Verification Evidence**: Phase 5 Design Gate (`#89`), `docs/plans/phase-5-ai-annotations.md` (`A2`, `A5-Seam-5`), `tests/annotation-storage-workflow.test.ts` (pending Step 2).
+
+---
+
+### `D-011` — Zero-Interference Pure Reading Default with Explicit「审阅批注模式」Toggle & Binding UI Seam Locks (`ANN-1`–`ANN-3`)
+
+- **ID**: `D-011`
+- **Phase**: Phase 5 (`A3`–`A4`) — Design Gate Approval (`#88`–`#89`)
+- **Context**: Always-on text-selection popups interfere with normal `Ctrl+C` copy/reading workflows, collide with CM6 Live Preview editing, conflict with `M1` Mermaid click-to-zoom, and risk breaking 4K symmetrical breakout when a side drawer opens.
+- **Root Cause / Rationale**: Defaulting `reviewAnnotationMode = false` in memory (never persisted to `data.json`) preserves zero-friction pure reading (`Subtraction Over Addition`), while a discreet top-right leaf micro-pill (`✎ 批注` / `✎ 批注 (N)`) and explicit Review Mode toggle give one-click access to Reading View 6-intent bubbles, Mermaid node annotation, and the collapsible `320px` drawer. CM6 Live Preview stays 100% bubble-free via `editor-menu` + 5 commands -> `QuickAnnotationModal`.
+- **Resolution / Reuse Rule**:
+  1. **Zero-Popup Default & Non-Polluting Markers**: When `reviewAnnotationMode === false`, produce `0` selection popups and hide inline markers (when drawer is also closed). Table cell markers use CSS classes + `::after` only (`0` text pollution in `extractCellVisibleText()`, `T6`, `T7`).
+  2. **Drawer + Breakout Coexistence & In-Pane Z-Index `< 10`**: Mount `.rmd-ann-pill` (`z: 7`), `.rmd-ann-drawer--overlay` (`z: 8`), and `.rmd-ann-bubble`/`.rmd-ann-popover` (`z: 9`) inside `.markdown-reading-view` (`>= 900px` `320px` flex sibling triggering `BreakoutLayoutManager.refreshLeaf(previewEl)`; `< 900px` `min(320px, 92%)` overlay).
+  3. **Binding Implementation Seam Locks (`ANN-1`, `ANN-2`, `ANN-3`)**:
+     - **`ANN-1` (`WideMediaPipeline` Exact-Arity Safety)**: Do **NOT** pass a 3rd `ev` arg to `onZoomSvg` (preserves unmodified `tests/wide-media.test.ts:117` 2-arg expectation). Add optional `onInterceptSvgClick?: (svg: SVGSVGElement, title: string, ev?: Event) => boolean` in `WideMediaPipelineOptions` checked before `onZoomSvg(boundSvg, title)` and included in Reading View SVG listener gating.
+     - **`ANN-2` (0-Based Obsidian Line APIs -> 1-Indexed `L<start>-L<end>`)**: Both `ctx.getSectionInfo(el)` and `editor.getCursor("from"|"to")` are 0-based; convert at the boundary (`data-rmd-line-start = String(sec.lineStart + 1)`, `data-rmd-line-end = String(sec.lineEnd + 1)`; in CM6 `lineStart = from.line + 1`, `lineEnd = (to.ch === 0 && to.line > from.line) ? to.line : to.line + 1`).
+     - **`ANN-3` (`.markdown-reading-view` Containing Block & 1-Click Drawer/Review Toggle)**: Stamp `.rmd-ann-host { position: relative; }` on `.markdown-reading-view` (defaults to `position: static`) so absolute pill/bubble/overlay never escape over `.view-header` or split panes; include a drawer-toggle segment on `.rmd-ann-pill` when `N > 0 || reviewMode` AND a Review Mode toggle chip inside `.rmd-ann-drawer-header`.
+- **Verification Evidence**: Phase 5 Design Gate (`#89`), `docs/DESIGN.md` §3.5/§4/§5.8/§6.2, `docs/plans/phase-5-ai-annotations.md` (`A5-Seam-1`–`A5-Seam-3`), Playwright `QC-15`–`QC-16` (pending Step 2).
+
+---
+
+### `D-012` — Lossless Single-Round AI-Friendly Markdown Annotation Protocol & Fence-Aware Codec (`ANN-4`)
+
+- **ID**: `D-012`
+- **Phase**: Phase 5 (`A1`) — Design Gate Approval (`#88`–`#89`)
+- **Context**: Annotations must be directly consumable by AI coding/writing agents in a single pass (without JSON sidecars, multi-user thread noise, or fragile HTML comments) while supporting deterministic lossless round-trip serialization/parsing even when quotes or comments contain `---`, code fences, blockquotes, or middots.
+- **Root Cause / Rationale**: A clean canonical Markdown format (`## N. [INTENT · 中文] L<start>-L<end> · §Heading > Subheading · 表格(...) / Mermaid(...)`) sorted top-to-bottom by `lineStart` maximizes LLM localization accuracy while staying human-editable.
+- **Resolution / Reuse Rule**:
+  1. **Fence-Aware Item Parsing**: Never split items on `---`. Match `^## (\d+)\. \[(MODIFY|ADD|DELETE|ELABORATE|RESTRUCTURE|QUESTION)\s*·\s*[^\]]+\]\s*(.*)$` strictly outside CommonMark code fences (`char === fenceChar && len >= fenceLen` close rule).
+  2. **Binding Implementation Seam Lock (`ANN-4` — Bijective Escaping & Empty-Quote Safety)**: Always emit at least one `>` quote line (even when `quote === ""` -> `>`) before the blank separator line so a `comment` starting with `> ` on line 1 never shifts into `quote`; escape `\` and `` ` `` inside backtick-delimited header fields (`tableRowLabel`, `tableColHeader`, `mermaidNodeLabel`, `notePath`); and apply bijective `^(\\*)(## )` escaping outside code fences for 100% lossless round-trip.
+  3. **Canonical Anchoring**: Use `SectionHierarchyTracker` (skipping YAML frontmatter & code fences) and match source pipe-table rows by `rowLabel` + `selectedText` inside `[blockLineStart..blockLineEnd]` so `T6`-sorted tables still anchor accurately.
+- **Verification Evidence**: Phase 5 Design Gate (`#89`), `docs/01_obsidian_readable_md_architecture_and_design.md` §5.3, `docs/plans/phase-5-ai-annotations.md` (`A5-Seam-4`), `tests/annotation-codec-anchor.test.ts` (pending Step 2).
+
+---
+
+### `D-013` — Six-Phase Dual-Metric Release Payload Ratchet (`< 44 KB` Gzip L9 & `< 144 KB` Raw UTF-8)
+
+- **ID**: `D-013`
+- **Phase**: Phase 5 (`A1`–`A4`) — Design Gate Approval (`#88`–`#89`, supersedes `D-008` ceiling)
+- **Context**: After Phase 4 (`T7`), the combined release payload stood at `112,233 B` raw UTF-8 / `31,132 B` Gzip L9 (`99.6%` of `D-008`'s `112,640 B` raw ceiling). Adding the pure zero-dependency Phase 5 AI Annotation Suite (`markdown-codec`, `anchor-resolver`, `storage`, `reading-annotator`, `annotation-drawer`, `quick-annotation-modal`, `controller`, Group 4 Chinese Settings, and Light/Dark/E-Ink/Print CSS) requires calibrated headroom without relaxing zero-dependency discipline.
+- **Root Cause / Rationale**: Raising the dual ratchet to `< 45,056 B` (`< 44 KB`) Gzip L9 and `< 147,456 B` (`< 144 KB`) raw UTF-8 provides ~`35 KB` raw / `13.9 KB` gz headroom for Phase 5 while keeping the entire 6-phase plugin ultra-lightweight (`0` runtime npm dependencies, `esbuild --target=es2018`, `charset: "utf8"`, CSS minified with `target: "chrome85"`).
+- **Resolution / Reuse Rule**: Enforce **both** ceilings in `esbuild.config.mjs`, `src/constants.ts`, `tests/compat-ratchet.test.ts` (Check 7), and `.agents/rules/runtime-compat-and-redlines.md`: combined `manifest.json + main.js + styles.css` MUST stay **`< 147,456 B` (`144 KB`) raw UTF-8** AND **`< 45,056 B` (`44 KB`) Gzip L9**, with `0` runtime `dependencies`.
+- **Verification Evidence**: Phase 5 Design Gate (`#89`), `.agents/rules/runtime-compat-and-redlines.md`, `esbuild.config.mjs` & `tests/compat-ratchet.test.ts` (synced in Step 2).
+
+---
+
 ## (B) Pitfalls, Obstacles & Lessons Learned (`L-001+`)
 
 *Entries are appended chronologically as real obstacles, regressions, or architectural seam hazards are caught and resolved during MISSION I and MISSION II.*
