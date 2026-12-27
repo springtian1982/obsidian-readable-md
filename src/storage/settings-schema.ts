@@ -207,6 +207,11 @@ export function mergeSettings(raw: unknown): ReadableMdSettings {
       "includeDataviewTables",
       DEFAULT_SETTINGS.includeDataviewTables
     ),
+    enableManualColumnResize: pickBoolean(
+      raw,
+      "enableManualColumnResize",
+      DEFAULT_SETTINGS.enableManualColumnResize
+    ),
     enableReadingViewSort: pickBoolean(
       raw,
       "enableReadingViewSort",

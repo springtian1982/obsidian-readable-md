@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Obsidian Readable MD — Phase 4 T7 Manual Column Resizer (QC-14)</title>
+  <link rel="stylesheet" href="./obsidian-base.css" />
+  <style>
+    /* Minimal fixture helpers strictly matching Obsidian Live Preview & Table Editor DOM */
+    .cm-table-widget .cm-editor {
+      display: block;
+    }
+    .cm-table-widget .cm-content {
+      max-width: none !important;
+      margin: 0 !important;
+      width: auto !important;
+    }
+    .cm-table-widget .cm-line[contenteditable="true"] {
+      outline: none;
+      min-height: 1.4em;
+      margin: 0;
+    }
+    .cm-table-widget td:focus-within,
+    .cm-table-widget th:focus-within {
+      outline: 2px solid var(--interactive-accent);
+      outline-offset: -2px;
+    }
+    /* Match Obsidian top column drag handle zone sitting along top 8px of header */
+    .cm-table-widget .table-col-drag-handle {
+      top: 0;
+      height: 6px;
+      width: 28px;
+      z-index: 4;
+    }
+  </style>
+</head>
+<body class="theme-light">
+  <div class="workspace">
+    <div class="workspace-split">
+      <!-- Reading View Leaf (RV, 2D Sticky Col 0, Modal, E-Ink, Print) -->
+      <div class="workspace-leaf" id="leaf-reading">
+        <div class="workspace-leaf-content" data-type="markdown">
+          <div class="view-header">
+            <span class="view-header-title">Phase4-表头拖拽调宽零联动验收.md</span>
+            <span>T7 · QC-14</span>
+          </div>
+          <div class="view-content">
+            <div class="markdown-reading-view">
+              <div class="markdown-preview-view markdown-rendered is-readable-line-width" id="preview-pane">
+                <div class="markdown-preview-sizer markdown-preview-section" id="preview-sizer">
+                  <div class="mod-header">
+                    <div class="inline-title">Phase 4 表头分隔条手动调宽零联动验收</div>
+                  </div>
+
+                  <h2>一、六列对称破栏表（悬停胶囊 · 零联动拖拽 · 窄列安全折行 · 双击恢复）</h2>
+                  <div class="el-table" id="rv-6col-host">
+                    <table id="rv-6col-table">
+                      <thead>
+                        <tr>
+                          <th>模块名称</th>
+                          <th>核心职责说明</th>
+                          <th>技术契约与架构细节</th>
+                          <th>阶段状态</th>
+                          <th>单价预算</th>
+                          <th>覆盖率</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        <tr>
+                          <td>列宽估算</td>
+                          <td>CJK 1.85 倍视觉权重与 P85 抗异常值估算引擎</td>
+                          <td><code>smart_table_sizer_p85_v1</code></td>
+                          <td>阶段验收完成</td>
+                          <td>¥12,450.50</td>
+                          <td>96.4%</td>
+                        </tr>
+                        <tr>
+                          <td>对称破栏</td>
+                          <td>4K 整数像素对称扩展并保持中心轴绝对共线</td>
+                          <td><code>breakout_layout_engine_v1</code></td>
+                          <td>持续回归中</td>
+                          <td>¥8,920.00</td>
+                          <td>99.1%</td>
+                        </tr>
+                        <tr>
+                          <td>二维冻结</td>
+                          <td>三分支状态机与单边边框规避吸顶丢线问题</td>
+                          <td><code>freeze_scroll_branch_v1</code></td>
+                          <td>生产已就绪</td>
+                          <td>¥15,300.25</td>
+                          <td>98.2%</td>
+                        </tr>
+                        <tr>
+                          <td>拖拽调宽</td>
+                          <td>相邻双列宽度守恒且其余非相邻列零联动位移</td>
+                          <td><code>adjacent_pair_resizer_v1</code></td>
+                          <td>本轮验收中</td>
+                          <td>¥6,400.00</td>
+                          <td>94.8%</td>
+                        </tr>
+                        <tr>
+                          <td>设备隔离</td>
+                          <td>墨水屏与大屏上限独立存入本地存储零污染</td>
+                          <td><code>device_storage_adapter_v1</code></td>
+                          <td>同步安全</td>
+                          <td>¥4,280.80</td>
+                          <td>100.0%</td>
+                        </tr>
+                      </tbody>
+                    </table>
+                  </div>
+
+                  <h2>二、二维冻结矩阵（22 行 × 12 列 · 首列冻结宽度实时联动）</h2>
+                  <div class="el-table" id="rv-2d-host">
+                    <table id="rv-2d-table">
+                      <thead>
+                        <tr>
+                          <th>模块编号</th>
+                          <th>组件名称</th>
+                          <th>架构分层</th>
+                          <th>算法与职责描述</th>
+                          <th>兼容基线</th>
+                          <th>布局策略</th>
+                          <th>边距约束</th>
+                          <th>阴影提示</th>
+                          <th>对齐模式</th>
+                          <th>单次耗时</th>
+                          <th>资源体积</th>
+                          <th>覆盖率</th>
+                        </tr>
+                      </thead>
+                      <tbody id="rv-2d-tbody"></tbody>
+                    </table>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- CM6 Live Preview Leaf (Redline-R3 External Overlay Verification) -->
+      <div class="workspace-leaf is-hidden" id="leaf-lp">
+        <div class="workspace-leaf-content" data-type="markdown">
+          <div class="view-header">
+            <span class="view-header-title">Phase4-实时预览外置分隔条验收.md</span>
+            <span>CM6 Live Preview · Redline R3</span>
+          </div>
+          <div class="view-content">
+            <div class="markdown-source-view mod-cm6 is-live-preview is-readable-line-width" id="lp-pane">
+              <div class="cm-editor">
+                <div class="cm-scroller" id="lp-scroller">
+                  <div class="cm-sizer">
+                    <div class="cm-gutters" id="lp-gutters">
+                      <div>1</div><div>2</div><div>3</div><div>4</div><div>5</div>
+                      <div>6</div><div>7</div><div>8</div><div>9</div><div>10</div>
+                      <div>11</div><div>12</div><div>13</div><div>14</div><div>15</div>
+                    </div>
+                    <div class="cm-contentContainer">
+                      <div class="cm-content" id="lp-content">
+                        <div class="cm-line">## CM6 实时预览外置分隔条校验（Redline R3 无损）</div>
+                        <div class="cm-line">表格内部零注入，拖拽分隔条避让顶部 8px 手柄区，聚焦编辑时自动隐藏并保留手动列宽。</div>
+                        <div class="cm-embed-block markdown-rendered cm-table-widget" id="lp-table-widget" contenteditable="false">
+                          <div class="table-wrapper">
+                            <table class="table-editor" id="lp-table-editor">
+                              <thead>
+                                <tr>
+                                  <th><div class="table-cell-wrapper"><div class="cm-editor"><div class="cm-content"><div class="cm-line" contenteditable="true">模块名称</div></div></div></div></th>
+                                  <th><div class="table-cell-wrapper"><div class="cm-editor"><div class="cm-content"><div class="cm-line" contenteditable="true">核心职责描述</div></div></div></div></th>
+                                  <th><div class="table-cell-wrapper"><div class="cm-editor"><div class="cm-content"><div class="cm-line" contenteditable="true">配置标识契约</div></div></div></div></th>
+                                  <th><div class="table-cell-wrapper"><div class="cm-editor"><div class="cm-content"><div class="cm-line" contenteditable="true">作用域</div></div></div></div></th>
+                                  <th><div class="table-cell-wrapper"><div class="cm-editor"><div class="cm-content"><div class="cm-line" contenteditable="true">耗时</div></div></div></div></th>
+                                  <th><div class="table-cell-wrapper"><div class="cm-editor"><div class="cm-content"><div class="cm-line" contenteditable="true">覆盖率</div></div></div></div></th>
+                                </tr>
+                              </thead>
+                              <tbody>
+                                <tr>
+                                  <td><div class="table-cell-wrapper"><div class="cm-editor"><div class="cm-content"><div class="cm-line" contenteditable="true">智能列宽</div></div></div></div></td>
+                                  <td><div class="table-cell-wrapper"><div class="cm-editor"><div class="cm-content"><div class="cm-line" contenteditable="true">四档权重与 CJK 1.85 倍估算</div></div></div></div></td>
+                                  <td><div class="table-cell-wrapper"><div class="cm-editor"><div class="cm-content"><div class="cm-line" contenteditable="true">smart_table_sizer_v1</div></div></div></div></td>
+                                  <td><div class="table-cell-wrapper"><div class="cm-editor"><div class="cm-content"><div class="cm-line" contenteditable="true">全库同步</div></div></div></div></td>
+                                  <td><div class="table-cell-wrapper"><div class="cm-editor"><div class="cm-content"><div class="cm-line" contenteditable="true">0.8 ms</div></div></div></div></td>
+                                  <td><div class="table-cell-wrapper"><div class="cm-editor"><div class="cm-content"><div class="cm-line" contenteditable="true">98.4%</div></div></div></div></td>
+                                </tr>
+                                <tr>
+                                  <td><div class="table-cell-wrapper"><div class="cm-editor"><div class="cm-content"><div class="cm-line" contenteditable="true" id="lp-edit-cell">拖拽调宽</div></div></div></div></td>
+                                  <td><div class="table-cell-wrapper"><div class="cm-editor"><div class="cm-content"><div class="cm-line" contenteditable="true">外置叠加层避让原生手柄区</div></div></div></div></td>
+                                  <td><div class="table-cell-wrapper"><div class="cm-editor"><div class="cm-content"><div class="cm-line" contenteditable="true">lp_external_overlay_v1</div></div></div></div></td>
+                                  <td><div class="table-cell-wrapper"><div class="cm-editor"><div class="cm-content"><div class="cm-line" contenteditable="true">无损视图</div></div></div></div></td>
+                                  <td><div class="table-cell-wrapper"><div class="cm-editor"><div class="cm-content"><div class="cm-line" contenteditable="true">0.4 ms</div></div></div></div></td>
+                                  <td><div class="table-cell-wrapper"><div class="cm-editor"><div class="cm-content"><div class="cm-line" contenteditable="true">99.2%</div></div></div></div></td>
+                                </tr>
+                                <tr>
+                                  <td><div class="table-cell-wrapper"><div class="cm-editor"><div class="cm-content"><div class="cm-line" contenteditable="true">失焦保留</div></div></div></div></td>
+                                  <td><div class="table-cell-wrapper"><div class="cm-editor"><div class="cm-content"><div class="cm-line" contenteditable="true">编辑文本失焦后保留手动像素宽度</div></div></div></div></td>
+                                  <td><div class="table-cell-wrapper"><div class="cm-editor"><div class="cm-content"><div class="cm-line" contenteditable="true">preserve_manual_t7a</div></div></div></div></td>
+                                  <td><div class="table-cell-wrapper"><div class="cm-editor"><div class="cm-content"><div class="cm-line" contenteditable="true">全库同步</div></div></div></div></td>
+                                  <td><div class="table-cell-wrapper"><div class="cm-editor"><div class="cm-content"><div class="cm-line" contenteditable="true">0.2 ms</div></div></div></div></td>
+                                  <td><div class="table-cell-wrapper"><div class="cm-editor"><div class="cm-content"><div class="cm-line" contenteditable="true">100.0%</div></div></div></div></td>
+                                </tr>
+                              </tbody>
+                            </table>
+                          </div>
+                          <div class="table-col-btn" title="添加列">+</div>
+                          <div class="table-row-btn" title="添加行">+</div>
+                          <div class="table-col-drag-handle"></div>
+                          <div class="table-row-drag-handle"></div>
+                        </div>
+                        <div class="cm-line">表格下方正文始终居中于阅读列宽。</div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      var tbody = document.getElementById("rv-2d-tbody");
+      var layers = ["纯函数核", "存储适配", "阅读管线", "实时预览"];
+      for (var i = 1; i <= 22; i++) {
+        var tr = document.createElement("tr");
+        tr.innerHTML =
+          "<td>MOD-" + (i < 10 ? "0" + i : i) + "</td>" +
+          "<td>排版节点 " + i + "</td>" +
+          "<td>" + layers[i % layers.length] + "</td>" +
+          "<td>负责 CJK 列宽测量、整数对称破栏及二维冻结首列宽度同步</td>" +
+          "<td>v1.16.x / Chr 85</td>" +
+          "<td>固定列宽零联动</td>" +
+          "<td>整数对称居中</td>" +
+          "<td>随首列动态位移</td>" +
+          "<td>等宽右对齐</td>" +
+          "<td>" + (0.2 + (i % 8) * 0.15).toFixed(2) + " ms</td>" +
+          "<td>" + (8 + (i % 10)) + " KB</td>" +
+          "<td>" + (93 + (i % 7)) + "." + (i % 10) + "%</td>";
+        tbody.appendChild(tr);
+      }
+    })();
+  </script>
+</body>
+</html>

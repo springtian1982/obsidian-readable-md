@@ -3,6 +3,11 @@ import type { App } from "obsidian";
 import { STICKY_FIRST_COL_MAX_PX } from "../constants";
 import type { TableSizingResult, TableSortState } from "../types";
 import {
+  attachReadingColumnResizers,
+  syncStickySeamAnchor,
+  wasTableRecentlyResized,
+} from "./column-resizer";
+import {
   copyTextToClipboard,
   cycleTableSort,
   serializeTableToTsv,
@@ -43,6 +48,22 @@ function buildClonedSortState(
   };
 }
 
+function restoreModalAutoWidths(table: HTMLTableElement, s: TableSizingResult | null): void {
+  if (!s) return;
+  if (s.colCount > 1) table.style.minWidth = s.tableMinWidthPx + "px";
+  else table.style.removeProperty("min-width");
+  const cg = Array.from(table.children).find((el) => el.tagName === "COLGROUP");
+  const cols = cg ? cg.children : [];
+  const row = (table.tHead && table.tHead.rows[0]) || table.rows[0];
+  for (let c = 0; c < s.colSpecs.length; c++) {
+    const sp = s.colSpecs[c];
+    const col = cols[c] as HTMLElement | undefined;
+    if (col) { col.style.width = sp.widthPct + "%"; col.style.minWidth = sp.minPx + "px"; }
+    const th = row && (row.cells[c] as HTMLElement | undefined);
+    if (th) th.style.minWidth = sp.minPx + "px";
+  }
+}
+
 /**
  * T6 Fullscreen 2D Table Inspection Modal.
  * Enforces Seam Lock #1 (outer min(94vw, max(720px, --rmd-modal-target-w))) and zero stat badges.
@@ -54,6 +75,7 @@ export class FullscreenTableModal extends Modal {
   private readonly activeSortState: TableSortState | null;
   private readonly enableSort: boolean;
   private readonly stickyFirstColumn: boolean;
+  private readonly enableManualColumnResize: boolean;
   private readonly disposers: Array<() => void> = [];
   private copyTimer: ReturnType<typeof setTimeout> | null = null;
 
@@ -63,7 +85,11 @@ export class FullscreenTableModal extends Modal {
     title: string,
     sizingResult: TableSizingResult | null,
     activeSortState: TableSortState | null,
-    opts: { enableSort: boolean; stickyFirstColumn: boolean }
+    opts: {
+      enableSort: boolean;
+      stickyFirstColumn: boolean;
+      enableManualColumnResize: boolean;
+    }
   ) {
     super(app);
     this.sourceTable = sourceTable;
@@ -72,6 +98,7 @@ export class FullscreenTableModal extends Modal {
     this.activeSortState = activeSortState;
     this.enableSort = opts.enableSort;
     this.stickyFirstColumn = opts.stickyFirstColumn;
+    this.enableManualColumnResize = opts.enableManualColumnResize;
   }
 
   onOpen(): void {
@@ -124,9 +151,9 @@ export class FullscreenTableModal extends Modal {
 
     const cloned = this.sourceTable.cloneNode(true) as HTMLTableElement;
     cloned.removeAttribute("data-rmd-processed");
-    const stalePills = cloned.querySelectorAll(".rmd-hover-actions");
-    for (let i = 0; i < stalePills.length; i++) {
-      const p = stalePills[i];
+    const stale = cloned.querySelectorAll(".rmd-hover-actions, .rmd-col-resizer");
+    for (let i = 0; i < stale.length; i++) {
+      const p = stale[i];
       if (p.parentNode) p.parentNode.removeChild(p);
     }
 
@@ -146,7 +173,11 @@ export class FullscreenTableModal extends Modal {
       firstColMinPx > 0 &&
       firstColMinPx <= STICKY_FIRST_COL_MAX_PX;
 
-    if (this.sizingResult && this.sizingResult.colCount > 1) {
+    if (
+      !cloned.classList.contains("rmd-manual-resized") &&
+      this.sizingResult &&
+      this.sizingResult.colCount > 1
+    ) {
       cloned.style.minWidth = `${this.sizingResult.tableMinWidthPx}px`;
     }
     if (hasHeader) {
@@ -188,6 +219,7 @@ export class FullscreenTableModal extends Modal {
           }
           const colIdx = c;
           const runSort = (): void => {
+            if (wasTableRecentlyResized(cloned)) return;
             cycleTableSort(cloned, colIdx, modalSortStates);
           };
           const onKey = (ev: Event): void => {
@@ -201,6 +233,15 @@ export class FullscreenTableModal extends Modal {
           this.listen(th, "keydown", onKey);
         }
       }
+    }
+
+    if (this.enableManualColumnResize && !hasSpan && hasHeader) {
+      this.disposers.push(
+        attachReadingColumnResizers(cloned, {
+          onReset: () => restoreModalAutoWidths(cloned, this.sizingResult),
+        })
+      );
+      syncStickySeamAnchor(cloned, useStickyCol);
     }
 
     body.appendChild(cloned);

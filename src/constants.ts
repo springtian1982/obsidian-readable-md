@@ -12,6 +12,7 @@ export const DEFAULT_SETTINGS: ReadableMdSettings = {
   stickyFirstColumnOnOverflow: true,
   enableOverflowShadows: true,
   includeDataviewTables: false,
+  enableManualColumnResize: true,
   enableReadingViewSort: true,
   enableTableFullscreenModal: true,
   enableWideMermaidBreakout: true,
@@ -41,6 +42,10 @@ export const PROPS_COMPACT_MAX = 12;
 export const SINGLE_COL_CAP_PX = 360;
 export const STICKY_FIRST_COL_MAX_PX = 220;
 export const RESIZE_HYSTERESIS_PX = 2;
+export const MANUAL_COL_MIN_PX = 48;
+export const COL_RESIZE_HIT_PX = 12;
+export const COL_RESIZE_SORT_SUPPRESS_MS = 250;
+export const LP_RESIZER_TOP_CLEARANCE_PX = 8;
 export const HEADER_WRAP_THRESHOLD_UNITS = 18;
 export const LONG_TOKEN_MIN_LEN = 22;
 export const SAMPLE_MAX_ROWS = 60;

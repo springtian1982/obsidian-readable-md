@@ -105,6 +105,7 @@ export default class ReadableMdPlugin extends Plugin {
           {
             enableSort: this.settings.enableReadingViewSort,
             stickyFirstColumn: this.settings.stickyFirstColumnOnOverflow,
+            enableManualColumnResize: this.settings.enableManualColumnResize,
           }
         ).open();
       }

@@ -5,6 +5,14 @@ import {
 } from "../constants";
 import type { EffectiveConfig, TableSizingResult } from "../types";
 import type { BreakoutLayoutManager } from "./breakout";
+import {
+  applyManualWidthsToTable,
+  attachLivePreviewColumnResizers,
+  getManualLockedTableWidth,
+  getManualResizeState,
+  resetManualColumnResize,
+  syncLivePreviewSeamHandles,
+} from "./column-resizer";
 import { analyzeTable, extractCellVisibleText } from "./sizer";
 
 const CELL_CLASSES = [
@@ -113,6 +121,20 @@ function getHeaderAndBodyRows(
   return { headerRow: hasHeader ? allRows[0] : null, bodyRows };
 }
 
+function isOverlayMutation(m: MutationRecord): boolean {
+  const t = m.target;
+  const el = t.nodeType === 1 ? (t as HTMLElement) : t.parentElement;
+  if (el && el.closest(".rmd-lp-resizer-layer")) return true;
+  const ok = (list: NodeList): boolean => {
+    for (let i = 0; i < list.length; i++) {
+      const n = list[i] as HTMLElement;
+      if (n.nodeType !== 1 || !n.classList.contains("rmd-lp-resizer-layer")) return false;
+    }
+    return true;
+  };
+  return (m.addedNodes.length > 0 || m.removedNodes.length > 0) && ok(m.addedNodes) && ok(m.removedNodes);
+}
+
 function clearTableInlineSizing(table: HTMLTableElement): void {
   table.style.removeProperty("width");
   table.style.removeProperty("min-width");
@@ -140,6 +162,10 @@ export class LivePreviewTablePipeline {
   private readonly inProgress = new WeakSet<HTMLElement>();
   private readonly fingerprints = new WeakMap<HTMLElement, string>();
   private readonly sizingCache = new WeakMap<HTMLTableElement, TableSizingResult>();
+  private readonly resizers = new Map<
+    HTMLElement,
+    { table: HTMLTableElement; dispose: () => void }
+  >();
   private configRevision = 0;
 
   constructor(
@@ -200,7 +226,7 @@ export class LivePreviewTablePipeline {
         let shouldScan = false;
         for (let i = 0; i < mutations.length; i++) {
           const m = mutations[i];
-          if (m.type !== "childList") continue;
+          if (m.type !== "childList" || isOverlayMutation(m)) continue;
           const targetNode = m.target as Node;
           const ownerEl =
             targetNode.nodeType === 1
@@ -243,12 +269,14 @@ export class LivePreviewTablePipeline {
     }
     entry.pendingFocusOut.clear();
     entry.widgets.forEach((widget) => {
+      this.disposeResizer(widget);
       this.breakoutManager.unregisterTarget(entry.paneEl, widget);
       widget.classList.remove("rmd-lp-table-host", "rmd-lp-editing");
       const table = widget.querySelector(
         "table.table-editor"
       ) as HTMLTableElement | null;
       if (table) {
+        resetManualColumnResize(table, "live-preview");
         clearTableInlineSizing(table);
       }
     });
@@ -265,7 +293,7 @@ export class LivePreviewTablePipeline {
         this.detachPane(entry.paneEl);
         continue;
       }
-      this.scanPane(entry, true);
+      this.scanPane(entry, true, false);
     }
   }
 
@@ -324,6 +352,14 @@ export class LivePreviewTablePipeline {
     }
   }
 
+  private disposeResizer(widget: HTMLElement): void {
+    const rec = this.resizers.get(widget);
+    if (rec) {
+      rec.dispose();
+      this.resizers.delete(widget);
+    }
+  }
+
   private scheduleFocusOutRefresh(
     entry: AttachedPane,
     widget: HTMLElement
@@ -343,10 +379,11 @@ export class LivePreviewTablePipeline {
         const tbl = w.querySelector(
           "table.table-editor"
         ) as HTMLTableElement | null;
-        if (tbl) {
+        if (tbl && !getManualResizeState(tbl)) {
           tbl.style.removeProperty("width");
         }
-        this.processWidget(entry, w, true);
+        this.processWidget(entry, w, true, true);
+        if (tbl) syncLivePreviewSeamHandles(w, tbl);
       }
     });
     if (!firedSync) {
@@ -354,10 +391,15 @@ export class LivePreviewTablePipeline {
     }
   }
 
-  private scanPane(entry: AttachedPane, force: boolean): void {
+  private scanPane(
+    entry: AttachedPane,
+    force: boolean,
+    preserveManual = true
+  ): void {
     // Drop disconnected widgets
     entry.widgets.forEach((widget) => {
       if (!widget.isConnected) {
+        this.disposeResizer(widget);
         this.breakoutManager.unregisterTarget(entry.paneEl, widget);
         entry.widgets.delete(widget);
       }
@@ -367,14 +409,15 @@ export class LivePreviewTablePipeline {
       ".cm-embed-block.cm-table-widget"
     );
     for (let i = 0; i < found.length; i++) {
-      this.processWidget(entry, found[i] as HTMLElement, force);
+      this.processWidget(entry, found[i] as HTMLElement, force, preserveManual);
     }
   }
 
   private processWidget(
     entry: AttachedPane,
     widget: HTMLElement,
-    force: boolean
+    force: boolean,
+    preserveManual = true
   ): void {
     if (widget.closest(HARD_EXCLUDED_TABLE_SELECTOR)) {
       return;
@@ -392,6 +435,8 @@ export class LivePreviewTablePipeline {
 
     const config = this.getConfig();
     if (!config.settings.enableSmartTableSizing) {
+      this.disposeResizer(widget);
+      resetManualColumnResize(table, "live-preview");
       clearTableInlineSizing(table);
       this.breakoutManager.unregisterTarget(entry.paneEl, widget);
       widget.classList.remove("rmd-lp-table-host", "rmd-lp-editing");
@@ -406,6 +451,7 @@ export class LivePreviewTablePipeline {
       return;
     }
 
+    let canResize = false;
     this.inProgress.add(widget);
     try {
       const result = analyzeTable(table, {
@@ -415,10 +461,17 @@ export class LivePreviewTablePipeline {
         return;
       }
 
+      const savedManual = preserveManual ? getManualResizeState(table) : undefined;
+      const keepManual = Boolean(
+        savedManual && !result.hasSpan && savedManual.colCount === result.colCount
+      );
+      if (!keepManual) {
+        resetManualColumnResize(table, "live-preview");
+      }
       clearTableInlineSizing(table);
       this.sizingCache.set(table, result);
 
-      if (result.colCount > 1) {
+      if (!keepManual && result.colCount > 1) {
         table.style.minWidth = `${result.tableMinWidthPx}px`;
       }
 
@@ -437,14 +490,18 @@ export class LivePreviewTablePipeline {
           }
         }
       } else {
-        const firstRow = table.rows[0];
-        if (firstRow) {
-          for (let c = 0; c < result.colSpecs.length; c++) {
-            const spec = result.colSpecs[c];
-            const firstCell = firstRow.cells[c] as HTMLElement | undefined;
-            if (firstCell) {
-              firstCell.style.width = `${spec.widthPct}%`;
-              firstCell.style.minWidth = `${spec.minPx}px`;
+        if (keepManual && savedManual) {
+          applyManualWidthsToTable(table, savedManual, "live-preview");
+        } else {
+          const firstRow = table.rows[0];
+          if (firstRow) {
+            for (let c = 0; c < result.colSpecs.length; c++) {
+              const spec = result.colSpecs[c];
+              const firstCell = firstRow.cells[c] as HTMLElement | undefined;
+              if (firstCell) {
+                firstCell.style.width = `${spec.widthPct}%`;
+                firstCell.style.minWidth = `${spec.minPx}px`;
+              }
             }
           }
         }
@@ -470,6 +527,12 @@ export class LivePreviewTablePipeline {
         }
       }
 
+      canResize =
+        config.settings.enableManualColumnResize &&
+        !result.hasSpan &&
+        result.hasHeader &&
+        result.colCount >= 2;
+
       // L-010: distinct marker class isolates Live Preview from Reading View .rmd-table-host
       widget.classList.add("rmd-lp-table-host");
       this.fingerprints.set(widget, fingerprint);
@@ -490,9 +553,10 @@ export class LivePreviewTablePipeline {
         getContext: () => {
           const cfg = this.getConfig();
           const sizing = this.sizingCache.get(table);
+          const lockedW = getManualLockedTableWidth(table);
           return {
-            desiredWidthPx: sizing ? sizing.totalIdealPx : 0,
-            tableMinWidthPx: sizing ? sizing.tableMinWidthPx : 0,
+            desiredWidthPx: lockedW !== null ? lockedW : sizing ? sizing.totalIdealPx : 0,
+            tableMinWidthPx: lockedW !== null ? lockedW : sizing ? sizing.tableMinWidthPx : 0,
             bodyRowCount: sizing ? sizing.bodyRowCount : 0,
             hasSpan: sizing ? sizing.hasSpan : false,
             firstColMinPx:
@@ -507,6 +571,29 @@ export class LivePreviewTablePipeline {
       });
     } finally {
       this.inProgress.delete(widget);
+    }
+
+    if (!canResize) {
+      this.disposeResizer(widget);
+    } else {
+      const existingRec = this.resizers.get(widget);
+      if (!existingRec || existingRec.table !== table) {
+        this.disposeResizer(widget);
+        const dispose = attachLivePreviewColumnResizers(widget, table, {
+          onBeforeOverlayMutate: () => {
+            this.inProgress.add(widget);
+          },
+          onAfterOverlayMutate: () => {
+            this.inProgress.delete(widget);
+          },
+          onReset: () => {
+            this.processWidget(entry, widget, true, false);
+          },
+        });
+        this.resizers.set(widget, { table, dispose });
+      } else if (!preserveManual) {
+        syncLivePreviewSeamHandles(widget, table);
+      }
     }
   }
 }

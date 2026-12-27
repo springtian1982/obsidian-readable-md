@@ -8,7 +8,7 @@ export type PipelineMode = "reading" | "live-preview";
 export type SortDirection = "none" | "asc" | "desc";
 export type NoteBreakoutOverride = "none" | "no-breakout" | "table-full";
 
-/** Cross-device synced configuration stored in .obsidian/plugins/readable-md/data.json (18 keys + version) */
+/** Cross-device synced configuration stored in .obsidian/plugins/readable-md/data.json (19 keys + version) */
 export interface ReadableMdSettings {
   version: number;
   enableSmartTableSizing: boolean;
@@ -21,6 +21,7 @@ export interface ReadableMdSettings {
   stickyFirstColumnOnOverflow: boolean;
   enableOverflowShadows: boolean;
   includeDataviewTables: boolean;
+  enableManualColumnResize: boolean;
   enableReadingViewSort: boolean;
   enableTableFullscreenModal: boolean;
   enableWideMermaidBreakout: boolean;
@@ -111,6 +112,42 @@ export interface TableSortState {
   direction: SortDirection;
   /** Original tbody row order preserved purely in memory for 3-click reset */
   originalOrder: HTMLTableRowElement[];
+}
+
+export interface ColumnResizeSnapshot {
+  colWidthsPx: number[];
+  tableOuterWidthPx: number;
+}
+
+export interface AdjacentColumnResizeResult {
+  seamIndex: number;
+  clampedDx: number;
+  nextWidthsPx: number[];
+  leftWidthPx: number;
+  rightWidthPx: number;
+  tableOuterWidthPx: number;
+}
+
+export interface ManualResizeState {
+  colCount: number;
+  colWidthsPx: number[];
+  tableOuterWidthPx: number;
+}
+
+export interface LpSeamHandlePosition {
+  seamIndex: number;
+  leftPx: number;
+  topPx: number;
+  heightPx: number;
+  visible: boolean;
+}
+
+export interface ColumnResizerCallbacks {
+  onStickyCol0Resize?: (widthPx: number) => void;
+  onDragEnd?: () => void;
+  onReset?: () => void;
+  onBeforeOverlayMutate?: () => void;
+  onAfterOverlayMutate?: () => void;
 }
 
 export interface FreezeViewportDecision {

@@ -283,24 +283,24 @@ flowchart LR
 
 Before `@ops-scribe-t7` creates the final atomic Phase 4 commit (`feat(table): add T7 zero-coupling manual header column width splitter`) and deploys to all 4 vault targets, verify every checkbox and populate exact measured metrics:
 
-- [ ] `@architect-t7` Phase 4 Design Gate APPROVED & `D-009` recorded in `docs/DECISIONS_AND_LESSONS.md`
-- [ ] `npm run verify:all` (`typecheck` + `build` + `test` + `test:visual`) exited `0`
-- [ ] Release bundle (`manifest.json + main.js + styles.css`) strictly within `D-008` (`< 112,640 B` raw UTF-8 AND `< 35,840 B` Gzip L9)
-- [ ] All `QC-14` zoomed dense-region visual crops inspected with `0` open visual or coupling defects (`0.00 px` non-adjacent drift)
-- [ ] Full `QC-01`–`QC-13` regression verified with `0` regressions
-- [ ] Zero `.md` file mutations verified
-- [ ] `@architect-t7` Phase 4 Implementation & Visual Release Gate APPROVED
-- [ ] 4-target vault deployment verified with matching SHA-256 checksums
-- [ ] `docs/DECISIONS_AND_LESSONS.md` & `docs/plans/README.md` §4 updated cleanly
+- [x] `@architect-t7` Phase 4 Design Gate APPROVED (`#74`) & `D-009` recorded in `docs/DECISIONS_AND_LESSONS.md` (`fb3fb5e`)
+- [x] `npm run verify:all` (`typecheck` + `build` + `test` + `test:visual`) exited `0`
+- [x] Release bundle (`manifest.json + main.js + styles.css`) strictly within `D-008` (`112,233 B < 112,640 B` raw UTF-8 AND `31,132 B < 35,840 B` Gzip L9)
+- [x] All `QC-14` zoomed dense-region visual crops inspected with `0` open visual or coupling defects (`0.00–0.02 px` non-adjacent drift, `0 px` table/margin drift)
+- [x] Full `QC-01`–`QC-13` regression verified with `0` regressions
+- [x] Zero `.md` file mutations verified
+- [x] `@architect-t7` Phase 4 Implementation & Visual Release Gate APPROVED (`#82`)
+- [x] 4-target vault deployment verified with matching SHA-256 checksums
+- [x] `docs/DECISIONS_AND_LESSONS.md` & `docs/plans/README.md` §4 updated cleanly
 
 ### Phase 4 Execution Record Ledger (Populated by `@ops-scribe-t7` Prior to Final Commit)
 
 | Metric / Deliverable | Actual Result | Evidence / Artifact Link |
 | :--- | :--- | :--- |
-| **Typecheck (`tsc --noEmit`)** | *(pending implementation)* | `npm run typecheck` |
-| **Phase 4 Release Bundle (`D-008`)** | *(pending build)* | `npm run build` |
-| **Full Vitest Suite (All 11 Test Files)** | *(pending test run)* | `npm test` |
-| **Playwright `QC-14` + `QC-01`–`QC-13` Visual Gate** | *(pending visual gate)* | `npm run test:visual` (`tests/visual/phase4-visual.mjs`) |
-| **4-Target Vault Deployment SHA-256** | *(pending deployment)* | `scripts/install-to-vault.sh` |
-| **New Pitfalls / Lessons Logged** | *(pending reflection)* | `docs/DECISIONS_AND_LESSONS.md` (`D-009`, `L-022+`) |
-| **Phase 4 Release Gate Verdict & Commit SHA** | *(pending `@architect-t7` + `@ops-scribe-t7`)* | `git log -1` |
+| **Typecheck (`tsc --noEmit`)** | `PASS` (exit `0`, `0` errors, `strict: true`, `ES2018`) | `npm run typecheck` |
+| **Phase 4 Release Bundle (`D-008`)** | `manifest.json=422 B (296 B gz)`, `main.js=81,946 B (25,452 B gz)`, `styles.css=29,865 B (5,384 B gz)` -> **`totalRaw = 112,233 B / 112,640 B`** (`407 B` headroom), **`totalGzip = 31,132 B / 35,840 B`** (`4,708 B` headroom) | `npm run build` (`esbuild.config.mjs`) |
+| **Full Vitest Suite (All 11 Test Files)** | **`11/11` files, `64/64` tests PASS** (`column-resizer` `8/8`, unmodified `live-preview-safety` `4/4`, `compat-ratchet` `7/7`) | `npm test` (`tests/column-resizer.test.ts`) |
+| **Playwright `QC-14` + `QC-01`–`QC-13` Visual Gate** | **`PASS` (`0` console/page errors, `9/9` VPs + `QC-01`–`QC-14`)**: RV `+60px` `maxNonAdjDrift=0.02px`, `tableDrift=0px`, `marginDrift=0px`, `aria-sort=null`; `48px` clamp `scrollW=clientW=47`, `overlapsAdj=false`; 2D sticky `col 0` `+35px` `--rmd-sticky-col-w=128px`, `th3Z="2"`; Modal `-25px` `pairDrift=0.02px`; LP external overlay `8.5px` clear, `+50px` `pairDrift=0.02px`, `:focus-within` hide & `T7-A` preserve; E-Ink `#000000`/`#0d5bd9` `0s`; Print `display: none` + `table-layout: auto` | `npm run test:visual` (`tests/visual/phase4-visual.mjs`, `tests/visual/fixtures/phase4-t7-resizer.html`) |
+| **4-Target Vault Deployment SHA-256** | **4/4 targets verified** (`obsidian-personal` `.obsidian` & `.obsidian-mobile`, `project-docs` `.obsidian` & `.obsidian-mobile`): `manifest.json=b1123887fbae67579b5cb6badc6a002d72a6b5427e4ff1d7c933252274ce7392`, `main.js=3e859d0e1ec57f58e9b587970cece190508db769aa7fd12ab30c3ad1d1da3dd1`, `styles.css=c9281658f4a4dfdcee5e989bdcdc05aef34c293674e22e63be241ff0aa645799` | `scripts/install-to-vault.sh` (`--dry-run` -> `--apply`) |
+| **New Pitfalls / Lessons Logged** | `D-009` (`T7-A`, `T7-B`, `T7-C`) + `L-022` (Sticky `th` z-index stacking & coarse-pointer hit-zone scoping) | `docs/DECISIONS_AND_LESSONS.md` |
+| **Phase 4 Release Gate Verdict & Commit SHA** | **`APPROVED` (`#74` Design Gate `fb3fb5e`; `#82` Release Gate — final Phase 4 commit)** | `git log -1` (`feat(table): add T7 zero-coupling manual header column width splitter`) |

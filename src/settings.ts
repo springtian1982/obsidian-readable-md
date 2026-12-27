@@ -64,22 +64,22 @@ export class ReadableMdSettingTab extends PluginSettingTab {
         : DEFAULT_SETTINGS.maxBreakoutWidthPx;
   }
 
-  private addSyncedToggle(
+  private addToggles(
     parent: HTMLElement,
-    key: BooleanSettingKey,
-    name: string,
-    desc: string,
-    after?: () => void
+    rows: Array<[BooleanSettingKey, string, string, (() => void)?]>
   ): void {
-    new Setting(parent)
-      .setName(name)
-      .setDesc(desc)
-      .addToggle((toggle) => {
-        toggle.setValue(this.plugin.settings[key]).onChange(async (value) => {
-          await this.plugin.saveSettings({ [key]: value });
-          if (after) after();
+    for (let i = 0; i < rows.length; i++) {
+      const [key, name, desc, after] = rows[i];
+      new Setting(parent)
+        .setName(name)
+        .setDesc(desc)
+        .addToggle((t) => {
+          t.setValue(this.plugin.settings[key]).onChange(async (v) => {
+            await this.plugin.saveSettings({ [key]: v });
+            if (after) after();
+          });
         });
-      });
+    }
   }
 
   private addSyncedSlider(
@@ -112,18 +112,38 @@ export class ReadableMdSettingTab extends PluginSettingTab {
     });
   }
 
+  private addDd(
+    parent: HTMLElement,
+    name: string,
+    desc: string,
+    opts: Array<[string, string]>,
+    value: string,
+    onChange: (v: string) => void | Promise<void>
+  ): void {
+    new Setting(parent)
+      .setName(name)
+      .setDesc(desc)
+      .addDropdown((d) => {
+        for (let i = 0; i < opts.length; i++) d.addOption(opts[i][0], opts[i][1]);
+        d.setValue(value).onChange(onChange);
+      });
+  }
+
   display(): void {
     const { containerEl } = this;
+    const p = this.plugin;
+    const dp = p.deviceProfile;
+    const st = p.settings;
     containerEl.empty();
 
     const header = containerEl.createDiv({ cls: "rmd-settings-header" });
     header.createEl("h2", { text: "Readable MD — 智能表格与阅读增强" });
     const statusPill = header.createSpan({
       cls: "rmd-settings-status-pill",
-      text: buildDeviceStatusText(this.plugin),
+      text: buildDeviceStatusText(p),
     });
     const updateStatus = (): void => {
-      statusPill.setText(buildDeviceStatusText(this.plugin));
+      statusPill.setText(buildDeviceStatusText(p));
     };
 
     // Section 1: Device-Local Profile (3 keys, never synced to data.json)
@@ -137,43 +157,37 @@ export class ReadableMdSettingTab extends PluginSettingTab {
     const localPanel = containerEl.createDiv({ cls: "rmd-settings-local-panel" });
     localPanel.createEl("p", {
       cls: "rmd-settings-note",
-      text: "以下选项仅保存在当前设备的本地缓存中，不会写入 Vault 或通过 Syncthing 同步，可放心单独为大屏或墨水屏调节显示参数。",
+      text: "仅保存在本机缓存，不写入 Vault 或 Syncthing 同步，可单独为大屏或墨水屏调节。",
     });
 
-    new Setting(localPanel)
-      .setName("墨水屏高对比精读模式")
-      .setDesc("启用纯黑 1.5px 实线表格网格、浅蓝表头与零动画，专为 Boox 彩墨/墨水屏优化。")
-      .addDropdown((d) => {
-        d.addOption("auto", "自动检测")
-          .addOption("on", "强制开启")
-          .addOption("off", "关闭")
-          .setValue(this.plugin.deviceProfile.einkHighContrastMode)
-          .onChange((v) => {
-            this.plugin.saveDeviceProfile({ einkHighContrastMode: v as EinkMode });
-            updateStatus();
-          });
-      });
+    this.addDd(
+      localPanel,
+      "墨水屏高对比精读模式",
+      "纯黑 1.5px 网格、浅蓝表头与零动画，专为墨水屏优化。",
+      [["auto", "自动检测"], ["on", "强制开启"], ["off", "关闭"]],
+      dp.einkHighContrastMode,
+      (v) => {
+        p.saveDeviceProfile({ einkHighContrastMode: v as EinkMode });
+        updateStatus();
+      }
+    );
 
-    new Setting(localPanel)
-      .setName("本机宽表破栏覆盖")
-      .setDesc("单独覆盖当前设备的宽表横向展开策略，不影响其他同步设备。")
-      .addDropdown((d) => {
-        d.addOption("inherit", "继承全库设置")
-          .addOption("force-off", "本机强制关闭")
-          .addOption("force-on", "本机强制开启")
-          .setValue(this.plugin.deviceProfile.deviceBreakoutOverride)
-          .onChange((v) => {
-            this.plugin.saveDeviceProfile({
-              deviceBreakoutOverride: v as DeviceBreakoutOverride,
-            });
-            updateStatus();
-          });
-      });
+    this.addDd(
+      localPanel,
+      "本机宽表破栏覆盖",
+      "覆盖本机宽表展开策略，不影响其他设备。",
+      [["inherit", "继承全库设置"], ["force-off", "本机强制关闭"], ["force-on", "本机强制开启"]],
+      dp.deviceBreakoutOverride,
+      (v) => {
+        p.saveDeviceProfile({ deviceBreakoutOverride: v as DeviceBreakoutOverride });
+        updateStatus();
+      }
+    );
 
     let deviceInputEl: HTMLInputElement | null = null;
     const presetButtons: Array<{ value: number | null; el: HTMLButtonElement }> = [];
     const syncDeviceCapUi = (): void => {
-      const current = this.plugin.deviceProfile.deviceMaxBreakoutWidthPx;
+      const current = p.deviceProfile.deviceMaxBreakoutWidthPx;
       if (deviceInputEl) {
         deviceInputEl.value = current === null ? "" : String(current);
       }
@@ -184,7 +198,7 @@ export class ReadableMdSettingTab extends PluginSettingTab {
 
     const deviceCapSetting = new Setting(localPanel)
       .setName("本机最大展开宽度 (px)")
-      .setDesc("留空继承全库上限，输入 0 表示无上限铺满当前窗格（960–3200 px）。适合在 4K 大屏单独放宽，不影响平板。");
+      .setDesc("留空继承全库，0 表示无上限（960–3200 px），适合 4K 大屏单独放宽。");
 
     deviceCapSetting.addText((text) => {
       text.setPlaceholder("继承全库");
@@ -193,13 +207,11 @@ export class ReadableMdSettingTab extends PluginSettingTab {
       text.inputEl.addClass("rmd-device-cap-input");
       deviceInputEl = text.inputEl;
       text.setValue(
-        this.plugin.deviceProfile.deviceMaxBreakoutWidthPx === null
-          ? ""
-          : String(this.plugin.deviceProfile.deviceMaxBreakoutWidthPx)
+        dp.deviceMaxBreakoutWidthPx === null ? "" : String(dp.deviceMaxBreakoutWidthPx)
       );
       text.onChange((raw) => {
         const sanitized = sanitizeNullableBreakoutCap(raw);
-        this.plugin.saveDeviceProfile({ deviceMaxBreakoutWidthPx: sanitized });
+        p.saveDeviceProfile({ deviceMaxBreakoutWidthPx: sanitized });
         for (let i = 0; i < presetButtons.length; i++) {
           presetButtons[i].el.toggleClass("is-active", presetButtons[i].value === sanitized);
         }
@@ -208,29 +220,24 @@ export class ReadableMdSettingTab extends PluginSettingTab {
     });
 
     const presetWrap = deviceCapSetting.controlEl.createDiv({ cls: "rmd-preset-group" });
-    const presets: Array<{ label: string; value: number | null }> = [
-      { label: "继承", value: null },
-      { label: "1440", value: 1440 },
-      { label: "2400", value: 2400 },
-      { label: "无上限", value: 0 },
-    ];
+    const presets: Array<[string, number | null]> = [["继承", null], ["1440", 1440], ["2400", 2400], ["无上限", 0]];
     for (let i = 0; i < presets.length; i++) {
-      const p = presets[i];
+      const [label, value] = presets[i];
       const btn = presetWrap.createEl("button", {
         cls: "rmd-preset-btn",
-        text: p.label,
+        text: label,
         attr: { type: "button" },
       });
       btn.addEventListener("click", () => {
-        this.plugin.saveDeviceProfile({ deviceMaxBreakoutWidthPx: p.value });
+        p.saveDeviceProfile({ deviceMaxBreakoutWidthPx: value });
         syncDeviceCapUi();
         updateStatus();
       });
-      presetButtons.push({ value: p.value, el: btn });
+      presetButtons.push({ value, el: btn });
     }
     syncDeviceCapUi();
 
-    // Section 2: Synced Vault Settings (18 keys, data.json)
+    // Section 2: Synced Vault Settings (19 keys, data.json)
     const syncHead = containerEl.createDiv({ cls: "rmd-settings-section-head" });
     syncHead.createEl("h3", { text: "跨设备全库共享设置" });
     syncHead.createSpan({
@@ -241,27 +248,18 @@ export class ReadableMdSettingTab extends PluginSettingTab {
     const syncGroup = containerEl.createDiv({ cls: "rmd-settings-sync-group" });
     syncGroup.createDiv({ cls: "rmd-settings-group-title", text: "一、智能表格排版" });
 
-    this.addSyncedToggle(
-      syncGroup,
-      "enableSmartTableSizing",
-      "CJK 智能列宽分配",
-      "根据中文全角字宽与典型内容长度自动分配列宽，避免短列竖排挤断与单行超长文本拉垮全表。"
-    );
-    this.addSyncedToggle(
-      syncGroup,
-      "enableWideTableBreakout",
-      "宽表自动对称破栏",
-      "窄表保留在正文列宽内；宽表围绕正文中心轴左右对称展开，不改动原 Markdown 文件。",
-      updateStatus
-    );
+    this.addToggles(syncGroup, [
+      ["enableSmartTableSizing", "CJK 智能列宽分配", "按中文全角字宽分配列宽，避免短列竖排挤断。"],
+      ["enableWideTableBreakout", "宽表自动对称破栏", "窄表居正文内，宽表对称展开，不改原文。", updateStatus],
+    ]);
 
     // Seam Lock #4 (L-004): pair 960-3200 slider with explicit "无上限" (0) toggle
     const maxCapSetting = new Setting(syncGroup)
       .setName("最大对称展开宽度")
-      .setDesc("限制宽表在超宽屏幕下的默认最大展开宽度（960–3200 px），或切换为无上限铺满可用窗格。");
+      .setDesc("宽表默认最大展开宽度（960–3200 px），或设为无上限。");
     const capReadout = maxCapSetting.controlEl.createSpan({
       cls: "rmd-slider-readout",
-      text: formatCapLabel(this.plugin.settings.maxBreakoutWidthPx),
+      text: formatCapLabel(st.maxBreakoutWidthPx),
     });
     let sliderInputEl: HTMLInputElement | null = null;
     let uncappedBtnEl: HTMLButtonElement | null = null;
@@ -281,15 +279,11 @@ export class ReadableMdSettingTab extends PluginSettingTab {
       sliderInputEl = slider.sliderEl;
       slider
         .setLimits(BREAKOUT_MIN_PX, BREAKOUT_MAX_PX, 80)
-        .setValue(
-          this.plugin.settings.maxBreakoutWidthPx > 0
-            ? this.plugin.settings.maxBreakoutWidthPx
-            : this.lastFiniteMaxBreakoutPx
-        )
+        .setValue(st.maxBreakoutWidthPx > 0 ? st.maxBreakoutWidthPx : this.lastFiniteMaxBreakoutPx)
         .setDynamicTooltip()
         .onChange(async (value) => {
           this.lastFiniteMaxBreakoutPx = value;
-          await this.plugin.saveSettings({ maxBreakoutWidthPx: value });
+          await p.saveSettings({ maxBreakoutWidthPx: value });
           syncVaultCapUi(value);
           updateStatus();
         });
@@ -300,136 +294,84 @@ export class ReadableMdSettingTab extends PluginSettingTab {
       attr: { type: "button" },
     });
     uncappedBtnEl.addEventListener("click", async () => {
-      const next =
-        this.plugin.settings.maxBreakoutWidthPx === 0
-          ? this.lastFiniteMaxBreakoutPx
-          : 0;
-      if (this.plugin.settings.maxBreakoutWidthPx > 0) {
-        this.lastFiniteMaxBreakoutPx = this.plugin.settings.maxBreakoutWidthPx;
-      }
-      await this.plugin.saveSettings({ maxBreakoutWidthPx: next });
+      const cur = p.settings.maxBreakoutWidthPx;
+      const next = cur === 0 ? this.lastFiniteMaxBreakoutPx : 0;
+      if (cur > 0) this.lastFiniteMaxBreakoutPx = cur;
+      await p.saveSettings({ maxBreakoutWidthPx: next });
       syncVaultCapUi(next);
       updateStatus();
     });
-    syncVaultCapUi(this.plugin.settings.maxBreakoutWidthPx);
+    syncVaultCapUi(st.maxBreakoutWidthPx);
 
     this.addSyncedSlider(
       syncGroup,
       "paneEdgeGutterPx",
       "窗格两侧呼吸边距",
-      "宽表展开后距离窗格左右边缘保留的最小安全留白。",
+      "宽表距窗格边缘的最小安全留白。",
       GUTTER_MIN_PX,
       GUTTER_MAX_PX,
       4,
       (v) => v + " px"
     );
-    this.addSyncedToggle(
-      syncGroup,
-      "enableNumericAutoAlign",
-      "数值列自动右对齐与等宽数字",
-      "仅对未显式指定对齐方式的数值/百分比/货币列右对齐；版本号、IP 与日期保持左对齐。"
-    );
+    this.addToggles(syncGroup, [
+      ["enableNumericAutoAlign", "数值列自动右对齐与等宽数字", "自动右对齐未指定对齐的数值/货币/百分比列。"],
+    ]);
 
-    new Setting(syncGroup)
-      .setName("长表表头冻结策略")
-      .setDesc("仅作用于阅读视图；实时预览保持原编辑区高度，避免遮挡添加行按钮。")
-      .addDropdown((d) => {
-        d.addOption("off", "关闭")
-          .addOption("smart", "智能吸顶与二维冻结")
-          .addOption("always", "始终吸顶")
-          .setValue(this.plugin.settings.stickyHeaderMode)
-          .onChange(async (v) => {
-            await this.plugin.saveSettings({
-              stickyHeaderMode: v as StickyHeaderMode,
-            });
-          });
-      });
+    this.addDd(
+      syncGroup,
+      "长表表头冻结策略",
+      "仅作用于阅读视图，实时预览不限高。",
+      [["off", "关闭"], ["smart", "智能吸顶与二维冻结"], ["always", "始终吸顶"]],
+      st.stickyHeaderMode,
+      async (v) => {
+        await p.saveSettings({ stickyHeaderMode: v as StickyHeaderMode });
+      }
+    );
 
     this.addSyncedSlider(
       syncGroup,
       "tallMatrixRowThreshold",
       "超宽长表二维冻结行数阈值",
-      "在智能模式下，横向溢出的宽表达到该行数后启用固定高度二维滚动冻结。",
+      "智能模式下溢出宽表达此行数启用二维滚动冻结。",
       TALL_MATRIX_MIN_ROWS,
       TALL_MATRIX_MAX_ROWS,
       2,
       (v) => v + " 行"
     );
-    this.addSyncedToggle(
-      syncGroup,
-      "stickyFirstColumnOnOverflow",
-      "超宽长表同步冻结首列",
-      "当二维冻结启用且首列较窄（无合并单元格）时，横向滚动保留首列固定。"
-    );
-    this.addSyncedToggle(
-      syncGroup,
-      "enableOverflowShadows",
-      "横向溢出渐隐阴影提示",
-      "当表格可横向滚动时在边缘显示淡雅阴影提示（墨水屏与打印自动隐藏）。"
-    );
-    this.addSyncedToggle(
-      syncGroup,
-      "includeDataviewTables",
-      "纳管 Dataview 查询表格",
-      "可选开启：对 Dataview 动态查询表应用列宽与对称破栏（不会添加表头临时排序）。"
-    );
+    this.addToggles(syncGroup, [
+      ["stickyFirstColumnOnOverflow", "超宽长表同步冻结首列", "二维冻结时保留较窄无合并首列固定。"],
+      ["enableOverflowShadows", "横向溢出渐隐阴影提示", "横向可滚动时显示边缘阴影（墨水屏/打印隐藏）。"],
+      ["includeDataviewTables", "纳管 Dataview 查询表格", "对 Dataview 表应用列宽与破栏（不加排序）。"],
+      ["enableManualColumnResize", "表头拖拽手动微调列宽", "悬停表头边界拖拽仅调两侧列宽（零联动）；双击恢复自动宽度。"],
+    ]);
 
     syncGroup.createDiv({ cls: "rmd-settings-group-title", text: "二、阅读态按需微交互" });
-    this.addSyncedToggle(
-      syncGroup,
-      "enableReadingViewSort",
-      "点击表头临时排序（只读）",
-      "在阅读视图点击表头执行纯内存升序/降序/恢复原序排序，不改动原文且跳过合并表格与 Dataview。"
-    );
-    this.addSyncedToggle(
-      syncGroup,
-      "enableTableFullscreenModal",
-      "悬浮全屏精读与复制 TSV",
-      "悬停表格右上角浮现轻量操作胶囊，支持全屏二维滚动精读与纯净 TSV 复制（墨水屏与打印自动隐藏）。"
-    );
+    this.addToggles(syncGroup, [
+      ["enableReadingViewSort", "点击表头临时排序（只读）", "阅读态点击表头纯内存三态排序，不改原文。"],
+      ["enableTableFullscreenModal", "悬浮全屏精读与复制 TSV", "悬停右上角浮现全屏检视与 TSV 复制胶囊。"],
+    ]);
 
     syncGroup.createDiv({ cls: "rmd-settings-group-title", text: "三、全局长文阅读增强" });
-    this.addSyncedToggle(
-      syncGroup,
-      "enableWideMermaidBreakout",
-      "宽幅 Mermaid / SVG 图表破栏与点击放大",
-      "顶层宽图表随窗格对称展开；阅读态点击图表可弹出缩放拖拽检视窗口。"
-    );
-    this.addSyncedToggle(
-      syncGroup,
-      "enableWideCodeBreakout",
-      "宽代码块同源破栏（可选）",
-      "允许顶层较宽代码块与宽表保持同源对称展开，默认关闭以维持紧凑代码阅读。"
-    );
-    this.addSyncedToggle(
-      syncGroup,
-      "enableCjkAutospaceAndWrap",
-      "中西文混排微距与防孤字折行",
-      "在支持的渲染内核上启用纯视图层排版间距与折行优化，不向原文或剪贴板插入空格。"
-    );
-    this.addSyncedToggle(
-      syncGroup,
-      "enableHeadingRhythm",
-      "章节“上松下紧”间距秩序",
-      "拉大章节前留白并收紧标题与正文间距，配合轻量分隔线强化阅读层次。"
-    );
+    this.addToggles(syncGroup, [
+      ["enableWideMermaidBreakout", "宽幅 Mermaid / SVG 图表破栏与点击放大", "宽图表对称展开，点击可缩放拖拽检视。"],
+      ["enableWideCodeBreakout", "宽代码块同源破栏（可选）", "允许顶层宽代码块与宽表同源展开。"],
+      ["enableCjkAutospaceAndWrap", "中西文混排微距与防孤字折行", "纯视图层优化间距与折行，不改原文与剪贴板。"],
+      ["enableHeadingRhythm", "章节“上松下紧”间距秩序", "拉大章节前留白，收紧标题与正文间距。"],
+    ]);
     this.addSyncedSlider(
       syncGroup,
       "compactPropertiesThreshold",
       "多属性笔记首屏自动收拢阈值",
-      "当阅读视图笔记属性超过该数量时默认折叠属性区（0 表示关闭；可设 3–12 项），保留手动展开状态。",
+      "阅读态属性超此数量时默认折叠（0 关闭，3–12 项）。",
       0,
       PROPS_COMPACT_MAX,
       1,
       formatPropsLabel,
       (v) => (v > 0 && v < PROPS_COMPACT_MIN ? PROPS_COMPACT_MIN : v)
     );
-    this.addSyncedToggle(
-      syncGroup,
-      "enableThinScrollbars",
-      "极细主题融合滚动条",
-      "在表格与代码块横向滚动区域使用极细主题融合滚动条，兼容旧版墨水屏内核。"
-    );
+    this.addToggles(syncGroup, [
+      ["enableThinScrollbars", "极细主题融合滚动条", "为表格与代码块横向滚动启用极细滚动条。"],
+    ]);
 
     // Independent bottom resets (Vault data.json vs Device localStorage)
     const resetRow = containerEl.createDiv({ cls: "rmd-settings-reset-row" });
@@ -439,7 +381,7 @@ export class ReadableMdSettingTab extends PluginSettingTab {
       attr: { type: "button" },
     });
     resetDeviceBtn.addEventListener("click", () => {
-      this.plugin.resetDeviceProfile();
+      p.resetDeviceProfile();
       this.display();
     });
 
@@ -449,7 +391,7 @@ export class ReadableMdSettingTab extends PluginSettingTab {
       attr: { type: "button" },
     });
     resetVaultBtn.addEventListener("click", async () => {
-      await this.plugin.saveSettings({ ...DEFAULT_SETTINGS });
+      await p.saveSettings({ ...DEFAULT_SETTINGS });
       this.lastFiniteMaxBreakoutPx = DEFAULT_SETTINGS.maxBreakoutWidthPx;
       this.display();
     });

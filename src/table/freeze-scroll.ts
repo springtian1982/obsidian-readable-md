@@ -1,4 +1,5 @@
 import type { FreezeViewportDecision, ScrollBranchMode } from "../types";
+import { syncStickySeamAnchor } from "./column-resizer";
 
 const OVERFLOW_THRESHOLD_PX = 2;
 
@@ -61,6 +62,7 @@ export function applyFreezeAndScrollState(
   } else {
     hostEl.style.removeProperty("--rmd-sticky-col-w");
   }
+  syncStickySeamAnchor(tableEl, freeze.stickyFirstCol);
 }
 
 /**

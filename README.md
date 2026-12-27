@@ -10,7 +10,7 @@
 
 ## 核心特性总览
 
-### 智能表格引擎（`T1`–`T6`）
+### 智能表格引擎（`T1`–`T7`）
 - **`T1` CJK `1.85x` 与 `P85` 四档列宽分配**：消除多列中文表格“一字竖排”挤压与单行超长文本绑架全表比例；精确测量 KaTeX（忽略 `.katex-mathml`）、内嵌图片/SVG 与 `>= 22` 字符长代码词条；对合并单元格（`colspan`/`rowspan`）自动回退表头下限保护；单列移动端限制 `<= 360px`。
 - **`T2` 双模态宽度与 4K 整数像素对称破栏**：窄表锁定在正文列宽（`--file-line-width`）内；宽表围绕正文中心轴以整数 `deltaPx = Math.floor(...)` 对称扩展（避免 fractional `.5px` 导致 4K `125%`/`150%` DPR 边框发虚），自动避让 `.cm-gutters` 行号槽、分屏边界与嵌套上下文（Callout / 引用 / 列表 / 悬浮预览 / Canvas）。默认跳过 Obsidian Bases（`.bases-view`），Dataview 表格可按需纳管。
 - **`T3` 三态吸顶与二维滚动冻结**：阅读态在“关闭 / 智能吸顶与二维冻结 / 始终吸顶”间无缝切换（超宽长表启用 `max-height: 75vh` 二维滚动，可选同步冻结窄首列），并补偿 `.markdown-preview-view` 顶部内边距防止正文透出；**Live Preview 绝不垂直限高**，并在编辑聚焦期间锁定列宽（`0px` 打字跳动），失焦后平滑重算。
@@ -21,6 +21,7 @@
   - 悬停右上角浮现轻量 `[⤢ | TSV]` 胶囊（`top: -21px` 不遮挡表头文字，墨水屏/打印/Live Preview 隐藏）。
   - 全屏检视模态框采用外层 `min(94vw, max(720px, var(--rmd-modal-target-w, 94vw))) × 90vh` 公式，窄屏不溢出、4K 大屏不过度拉伸成空白鸿沟；单行 `44px` 顶栏含标题、`复制 TSV` 与单一 `×` / `Esc` 关闭，零统计徽章噪声。
   - `TSV` 复制复用可见文本提取器，不泄露 `.katex-mathml` 或排序箭头，自动反转义 `\|` 并折叠单元格内换行/制表符。
+- **`T7` 表头分隔条零联动手动调宽**：鼠标移至表头相邻列边界时浮现细线与抓手（静息全透明、无视觉噪声），拖拽仅重分配两侧相邻列宽（`table-layout: fixed` 锁定总宽与对称中心轴，其余列 `0px` 联动；二维冻结首列时同步移动左侧阴影，并安全支持窄列自动折行）；双击分隔条立即恢复 `P85` 自动列宽。支持阅读视图、全屏检视框与 Live Preview 外部悬浮层（编辑聚焦时自动隐藏且零节点侵入 `table.table-editor`），不改写原文。
 
 ### 全局长文阅读增强（`M1`–`M6`）
 - **`M1` 宽幅 Mermaid / SVG 与可选代码块破栏**：复用同源破栏引擎并支持异步 Mermaid 渲染；阅读态点击图表可弹出缩放拖拽检视窗口（`0.5×–3.0×` 滚轮/按钮缩放、拖曳平移、适应窗口、`Esc` 关闭）。
@@ -34,12 +35,12 @@
 
 ## 多端 Syncthing 安全双层配置与 4K 调优
 
-插件将 **3 项本机屏幕专属档案** 与 **18 项跨设备全库共享设置** 彻底分离，并分别提供底部独立重置按钮（`重置本机屏幕档案` 与 `恢复全库默认设置`）：
+插件将 **3 项本机屏幕专属档案** 与 **19 项跨设备全库共享设置** 彻底分离，并分别提供底部独立重置按钮（`重置本机屏幕档案` 与 `恢复全库默认设置`）：
 
 | 存储层 | 持久化位置 | 是否随 Syncthing 同步 | 包含配置项 |
 | :--- | :--- | :---: | :--- |
 | **本机屏幕专属档案** | `app.loadLocalStorage`/`saveLocalStorage`（`v1.16.x` 原生，旧版自动回退 Vault 作用域 `window.localStorage`） | **否（仅本机）** | `einkHighContrastMode`（墨水屏模式）、`deviceBreakoutOverride`（破栏覆盖）、`deviceMaxBreakoutWidthPx`（留空继承全库、`0` 无上限、`960–3200 px`） |
-| **跨设备全库共享设置** | `.obsidian/plugins/readable-md/data.json` | **是（全库共享）** | `T1`–`T6` 与 `M1`–`M6` 共 18 项排版与增强开关、上限（`960–3200 px` + 配套 `无上限` 按钮）、边距、阈值等 |
+| **跨设备全库共享设置** | `.obsidian/plugins/readable-md/data.json` | **是（全库共享）** | `T1`–`T7` 与 `M1`–`M6` 共 19 项排版与增强开关、上限（`960–3200 px` + 配套 `无上限` 按钮）、边距、阈值等 |
 
 ### 4K 显示器推荐用法
 1. 跨设备全库 `maxBreakoutWidthPx` 维持默认 **`1440 px`**（避免平板与笔记本眼动距离过长）。
@@ -96,7 +97,7 @@ npm install            # 安装开发依赖（零 runtime dependencies）
 npm run typecheck      # TypeScript 严格模式类型检查（ES2018）
 npm run build          # esbuild 生产构建 + Chromium-85 CSS 压缩 + 双指标包体审计
 npm test               # 自动触发构建并运行全部 Vitest 单元与兼容性棘轮测试
-npm run test:visual    # 运行 Playwright 多视口（9 档视口）与 QC-01–QC-13 视觉门禁
+npm run test:visual    # 运行 Playwright 多视口（9 档视口）与 QC-01–QC-14 视觉门禁
 npm run verify:all     # 一键执行 typecheck + build + test + test:visual
 ```
 
@@ -109,6 +110,6 @@ npm run verify:all     # 一键执行 typecheck + build + test + test:visual
 | [AGENTS.md](./AGENTS.md) | **工程宪章与 3 层上下文入口**：可执行命令矩阵、Backend/Frontend 模块所有权、五条核心红线与双层存储规范（配合 `.agents/rules/`） |
 | [docs/01_obsidian_readable_md_architecture_and_design.md](./docs/01_obsidian_readable_md_architecture_and_design.md) | **完整架构与设计方案**：CJK `P85` 列宽引擎、宽表对称破栏几何模型、Reading View / Live Preview 无损适配方案、阅读性增强全景特性矩阵与路线图 |
 | [docs/02_upstream_research_and_contracts.md](./docs/02_upstream_research_and_contracts.md) | **上游契约与运行时真相**：`notesync` 核心算法对照、Obsidian `v1.16.x` 主力基线与 `1.5.0+` / Chromium 85 兼容契约、预检风险矩阵与 `src/types.ts` 接缝 |
-| [docs/DESIGN.md](./docs/DESIGN.md) | **UI/UX 与视觉契约**：Stitch 视觉基线、Light/Dark/E-Ink/Print 令牌矩阵、z-index 层级、4K 模态框防过度拉伸、9 视口与 `QC-01`–`QC-13` 高密区 Playwright 检验标准 |
-| [docs/plans/README.md](./docs/plans/README.md) | **4 阶段实施总控与 100% 需求追溯矩阵**：Phase 0–3 DAG、并行文件锁规则与实时状态台账 |
+| [docs/DESIGN.md](./docs/DESIGN.md) | **UI/UX 与视觉契约**：Stitch 视觉基线、Light/Dark/E-Ink/Print 令牌矩阵、z-index 层级、4K 模态框防过度拉伸、9 视口与 `QC-01`–`QC-14` 高密区 Playwright 检验标准 |
+| [docs/plans/README.md](./docs/plans/README.md) | **5 阶段实施总控与 100% 需求追溯矩阵**：Phase 0–4 DAG、并行文件锁规则与实时状态台账 |
 | [docs/DECISIONS_AND_LESSONS.md](./docs/DECISIONS_AND_LESSONS.md) | **架构决策记录（ADR `D-001+`）与经验避坑台账（`L-001+`）**：全程可追溯的工程决策与门禁拦截记录 |

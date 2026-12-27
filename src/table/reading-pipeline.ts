@@ -8,6 +8,12 @@ import {
 import type { EffectiveConfig, TableSizingResult, TableSortState } from "../types";
 import type { BreakoutLayoutManager } from "./breakout";
 import {
+  attachReadingColumnResizers,
+  getManualLockedTableWidth,
+  resetManualColumnResize,
+  wasTableRecentlyResized,
+} from "./column-resizer";
+import {
   applyFreezeAndScrollState,
   attachOverflowShadowListener,
   updateOverflowShadows,
@@ -51,6 +57,7 @@ interface TableRegistration {
   tableEl: HTMLTableElement;
   paneEl: HTMLElement | null;
   disposeShadow: (() => void) | null;
+  disposeResizer: (() => void) | null;
   disposeSort: Array<() => void>;
   pillEl: HTMLElement | null;
   disposePill: Array<() => void>;
@@ -313,6 +320,7 @@ export class ReadingTablePipeline {
         this.clearTable(table);
         continue;
       }
+      resetManualColumnResize(table, "reading");
       this.processTable(table, undefined, true, Boolean(table.closest(".print")));
     }
   }
@@ -375,6 +383,7 @@ export class ReadingTablePipeline {
         tableEl: table,
         paneEl: null,
         disposeShadow: null,
+        disposeResizer: null,
         disposeSort: [],
         pillEl: null,
         disposePill: [],
@@ -401,6 +410,7 @@ export class ReadingTablePipeline {
 
     this.syncSortHandlers(reg, result);
     this.syncHoverPill(reg);
+    this.syncColumnResizers(reg, result);
 
     if (!reg.disposeShadow) {
       reg.disposeShadow = attachOverflowShadowListener(
@@ -464,6 +474,7 @@ export class ReadingTablePipeline {
 
       const colIdx = c;
       const runSort = (): void => {
+        if (wasTableRecentlyResized(reg.tableEl)) return;
         cycleTableSort(reg.tableEl, colIdx, this.sortStates);
       };
       const onKey = (ev: Event): void => {
@@ -480,6 +491,51 @@ export class ReadingTablePipeline {
         th.removeEventListener("keydown", onKey);
       });
     }
+  }
+
+  private clearColumnResizers(reg: TableRegistration): void {
+    if (reg.disposeResizer) {
+      reg.disposeResizer();
+      reg.disposeResizer = null;
+    }
+  }
+
+  private syncColumnResizers(
+    reg: TableRegistration,
+    result: TableSizingResult
+  ): void {
+    this.clearColumnResizers(reg);
+    const cfg = this.getConfig();
+    if (
+      !cfg.settings.enableManualColumnResize ||
+      result.hasSpan ||
+      !result.hasHeader ||
+      result.colCount < 2 ||
+      reg.skipBreakout
+    ) {
+      resetManualColumnResize(reg.tableEl, "reading");
+      return;
+    }
+    reg.disposeResizer = attachReadingColumnResizers(reg.tableEl, {
+      onStickyCol0Resize: (w) => {
+        if (reg.hostEl.classList.contains("rmd-has-sticky-col")) {
+          reg.hostEl.style.setProperty("--rmd-sticky-col-w", `${w}px`);
+        }
+      },
+      onDragEnd: () => {
+        updateOverflowShadows(
+          reg.hostEl,
+          reg.scrollEl,
+          this.getConfig().settings.enableOverflowShadows
+        );
+      },
+      onReset: () => {
+        this.processTable(reg.tableEl, undefined, true, reg.skipBreakout);
+        if (reg.paneEl) {
+          this.breakoutManager.refreshLeaf(reg.paneEl, true);
+        }
+      },
+    });
   }
 
   private clearHoverPill(reg: TableRegistration): void {
@@ -604,9 +660,10 @@ export class ReadingTablePipeline {
       getContext: () => {
         const cfg = this.getConfig();
         const sizing = tableSizingCache.get(reg.tableEl);
+        const lockedW = getManualLockedTableWidth(reg.tableEl);
         return {
-          desiredWidthPx: sizing ? sizing.totalIdealPx : 0,
-          tableMinWidthPx: sizing ? sizing.tableMinWidthPx : 0,
+          desiredWidthPx: lockedW !== null ? lockedW : sizing ? sizing.totalIdealPx : 0,
+          tableMinWidthPx: lockedW !== null ? lockedW : sizing ? sizing.tableMinWidthPx : 0,
           bodyRowCount: sizing ? sizing.bodyRowCount : 0,
           hasSpan: sizing ? sizing.hasSpan : false,
           firstColMinPx:
@@ -669,6 +726,7 @@ export class ReadingTablePipeline {
 
   private clearTable(table: HTMLTableElement): void {
     this.teardownTable(table);
+    resetManualColumnResize(table, "reading");
     table.classList.remove(
       "rmd-sized",
       "rmd-table-headerless",
@@ -690,6 +748,7 @@ export class ReadingTablePipeline {
 
     this.clearSortHandlers(reg);
     this.clearHoverPill(reg);
+    this.clearColumnResizers(reg);
     if (reg.deferredRafId !== null) {
       cancelRaf(reg.deferredRafId);
       reg.deferredRafId = null;

@@ -18,6 +18,7 @@ const SKIPPED_CLASSES: readonly string[] = [
   "katex-mathml",
   "cm-formatting",
   "rmd-sort-icon",
+  "rmd-col-resizer",
   "table-col-btn",
   "table-row-btn",
   "table-col-drag-handle",
